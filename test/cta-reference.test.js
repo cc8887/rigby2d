@@ -209,6 +209,31 @@ test('sampling has one final key and repeated spring bakes start from independen
   assert.equal(bakeReferenceMotion(rig.doc, { duration: 0, add: false }).extra.cta.samples, 1);
 });
 
+test('tiny positive durations preserve distinct start/end controls while zero duration samples only time zero', () => {
+  const rig = fixture();
+  for (const duration of [Number.MIN_VALUE, 1e-12, 0]) {
+    const observed = [];
+    const controls = (frame) => ({ useLBS: false, useMorph: true, smile: frame ? 1 : 0, blink: frame ? 1 : 0 });
+    const animation = bakeReferenceMotion(rig.doc, { duration, fps: 30, add: false,
+      pipeline(time, frame) { observed.push([time, frame]); return controls(frame); },
+    });
+    const times = duration > 0 ? [0, duration] : [0];
+    assert.deepEqual(observed, times.map((time, frame) => [time, frame]));
+    assert.equal(animation.extra.cta.samples, times.length);
+    assert.deepEqual(animation.deform[0].keys.map((key) => key.time), times);
+    for (const timeline of animation.bones) for (const channel of ['rotate', 'translate', 'scale', 'shear']) {
+      assert.deepEqual(timeline[channel].map((key) => key.time), times);
+    }
+    const source = sourcePipeline(rig);
+    times.forEach((time, frame) => {
+      const original = source.deform(time, { ...REFERENCE_PIPELINE_DEFAULTS, ...controls(frame) });
+      compareVertices(rig.doc, animation, time, original.verts);
+      if (frame) assert.ok(Math.abs(original.verts[7].y - rig.mesh.verts[7].y) > 1, 'the end control changes actual mouth geometry');
+    });
+  }
+  assert.equal(rig.doc.animations.length, 0);
+});
+
 test('invalid inputs fail before attaching a partial animation; stage coverage stays explicit', () => {
   const rig = fixture();
   for (const options of [{ duration: -1 }, { fps: 0 }, { fps: Infinity }, { startTime: -0.1 }, { pins: [-1] }, { pins: [999] }]) {

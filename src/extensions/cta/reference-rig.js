@@ -188,7 +188,9 @@ export function bakeReferenceMotion(doc, options = {}) {
   if (!Number.isFinite(startTime) || startTime < 0) throw new RangeError('startTime must be non-negative and finite');
   // Avoid a duplicate final key when a nominal integer frame count rounds just above
   // that integer (for example 0.14 * 100). A duplicate also changes spring integration.
-  const frameCount = Math.max(0, Math.ceil(duration * fps - 1e-9));
+  // Every positive duration still needs distinct start/end samples, even when the
+  // entire interval is smaller than that rounding allowance (or multiplication underflows).
+  const frameCount = duration === 0 ? 0 : Math.max(1, Math.ceil(duration * fps - 1e-9));
   if (!Number.isSafeInteger(frameCount)) throw new RangeError('bake contains too many frames');
   const mesh = { ...copy(reference.sourceMesh), shapes: runtime.mesh.buildCharacterShapes() };
   const pipe = new runtime.skin.Pipeline();
