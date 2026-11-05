@@ -1,0 +1,217 @@
+{
+  "schemaVersion": 1,
+  "sourceName": "cta_skinning_demo",
+  "sourceCommit": "d5bfcc18bcab6c84d2afdca3c0a0d69ec65dd863",
+  "generator": "scripts/sync-cta.mjs",
+  "sources": {
+    "css/style.css": {
+      "sha256": "bde293fba86158bc6c033f8ef0d5f99147b18d1d229b0f448a8600f616b85f95",
+      "destinations": [
+        "public/cta-lab/css/style.css"
+      ]
+    },
+    "index.html": {
+      "sha256": "1dceac17902fd4c3ee9224bc4c38521d2d7fc07c9e2300b1f43d1e94277e44d4",
+      "destinations": [
+        "public/cta-lab/index.html"
+      ]
+    },
+    "js/app.js": {
+      "sha256": "b176196c75647c43d8604832167ea237b87639050241bdac1ae2bca1d36679f3",
+      "destinations": [
+        "public/cta-lab/js/app.js"
+      ]
+    },
+    "js/core.js": {
+      "sha256": "0c70adc3be6bd8fe3b932ad0711481462bac4341677040aa8de426dda097b86b",
+      "destinations": [
+        "public/cta-lab/js/core.js",
+        "src/extensions/cta/vendor/core.js"
+      ]
+    },
+    "js/evidence/facial.js": {
+      "sha256": "17d1efefea20dda7a3e6a62e7eee4d5730194e033b5419fa9d27d25d0dfdc4c7",
+      "destinations": [
+        "public/cta-lab/js/evidence/facial.js",
+        "src/extensions/cta/vendor/evidence/facial.js"
+      ]
+    },
+    "js/evidence/layers.js": {
+      "sha256": "e25ecebe72112e42fc073b3eb91b4bb96b4b7461e6e6a44eb97d68bdb4926d99",
+      "destinations": [
+        "public/cta-lab/js/evidence/layers.js",
+        "src/extensions/cta/vendor/evidence/layers.js"
+      ]
+    },
+    "js/evidence/multiangle.js": {
+      "sha256": "3c6c2ce5c033ab27a6d5704e717d1dfdf9292bea49f70c25d8c82ec8cd31c01a",
+      "destinations": [
+        "public/cta-lab/js/evidence/multiangle.js",
+        "src/extensions/cta/vendor/evidence/multiangle.js"
+      ]
+    },
+    "js/evidence/spring.js": {
+      "sha256": "122bf8ba56b29626dea998e9b0027588de3a2b634f6d6cab6b5ca737d7c86aa7",
+      "destinations": [
+        "public/cta-lab/js/evidence/spring.js",
+        "src/extensions/cta/vendor/evidence/spring.js"
+      ]
+    },
+    "js/evidence/wave.js": {
+      "sha256": "65e2e4d57922a9bb1de9467e7e19ea077414a7795f8742fbc216d9a1b443ef3b",
+      "destinations": [
+        "public/cta-lab/js/evidence/wave.js",
+        "src/extensions/cta/vendor/evidence/wave.js"
+      ]
+    },
+    "js/facial.js": {
+      "sha256": "cbfbc863811311673534228dc8802781feecf3e2eb7cd2be14d79e45bb99d908",
+      "destinations": [
+        "public/cta-lab/js/facial.js",
+        "src/extensions/cta/vendor/facial.js"
+      ]
+    },
+    "js/layers.js": {
+      "sha256": "a45a42fac9dea21bac3a5f8a8444ed05de2599736e69789eeb2448d467aded8f",
+      "destinations": [
+        "public/cta-lab/js/layers.js",
+        "src/extensions/cta/vendor/layers.js"
+      ]
+    },
+    "js/mesh.js": {
+      "sha256": "7629891123efb26f4cf6a06bd89e1e185f0a7dce91227a0dad2d04c3e2e754a3",
+      "destinations": [
+        "public/cta-lab/js/mesh.js",
+        "src/extensions/cta/vendor/mesh.js"
+      ]
+    },
+    "js/multiangle.js": {
+      "sha256": "4f74e48b3e916b52000cb41b1d2be4590ba474ad499f63cda5cb35b896fa111f",
+      "destinations": [
+        "public/cta-lab/js/multiangle.js",
+        "src/extensions/cta/vendor/multiangle.js"
+      ]
+    },
+    "js/render.js": {
+      "sha256": "c75d7613380b85f51ad771b10c34e687673f58fc01a567e8aec0c5f99f3c40e7",
+      "destinations": [
+        "public/cta-lab/js/render.js",
+        "src/extensions/cta/vendor/render.js"
+      ]
+    },
+    "js/skin.js": {
+      "sha256": "ede78f446027d3097bb676557a6db1b11b2848c72569185227e9e884c8819bf0",
+      "destinations": [
+        "public/cta-lab/js/skin.js",
+        "src/extensions/cta/vendor/skin.js"
+      ]
+    },
+    "js/spring.js": {
+      "sha256": "03d379a358671104a9df238dd8c80f96774ac31d0d0aff124c0bb331de8ec91f",
+      "destinations": [
+        "public/cta-lab/js/spring.js",
+        "src/extensions/cta/vendor/spring.js"
+      ]
+    },
+    "js/stages.js": {
+      "sha256": "3f7c0fec6af22274bed6c5ee250cac9023053b736e3004224b1b80f784e5c8ca",
+      "destinations": [
+        "public/cta-lab/js/stages.js",
+        "src/extensions/cta/vendor/stages.js"
+      ]
+    },
+    "js/wave.js": {
+      "sha256": "483a968e954bafa4d19b2533816c41dbe543fe9972bbc1687054bdc14c1c05b3",
+      "destinations": [
+        "public/cta-lab/js/wave.js",
+        "src/extensions/cta/vendor/wave.js"
+      ]
+    },
+    "scripts/capture_evidence.js": {
+      "sha256": "65dabee0a9b19173629f1ef05d028da1ad8128e3b686a2aa90d18e28705f9329",
+      "destinations": [
+        "public/cta-lab/scripts/capture_evidence.js"
+      ]
+    },
+    "test/check_stages.js": {
+      "sha256": "d9ed7b2c2b6d38efc14f8f9a40b91d7b28d772ff56a8f7d58d8871646939665b",
+      "destinations": [
+        "test/cta-legacy/check_stages.js"
+      ]
+    },
+    "test/codex_gap_tests.js": {
+      "sha256": "6b9d1dc0f06815ef32a5045d4f68c58416c5f36f834b7d8fd29c1ff749eaeba7",
+      "destinations": [
+        "test/cta-legacy/codex_gap_tests.js"
+      ]
+    },
+    "test/codex_gen.js": {
+      "sha256": "9acfeb96144bd4b529173674ce31eb2051f9e3bd7d2c407c9abda7baa1fe1fe6",
+      "destinations": [
+        "test/cta-legacy/codex_gen.js"
+      ]
+    },
+    "test/smoke.js": {
+      "sha256": "cb4fc4e21337f6bb661a8a679d5d2f336c43db54af7e346fdc8dc64f106699ab",
+      "destinations": [
+        "test/cta-legacy/smoke.js"
+      ]
+    },
+    "test/static_app_harness.js": {
+      "sha256": "e557723fcb1db41c708fd33ed4c896fb484dc50b64ca61f7a6c37d2c129a0348",
+      "destinations": [
+        "test/cta-legacy/static_app_harness.js"
+      ]
+    },
+    "test/verify_s11.js": {
+      "sha256": "c268611b12260c6cfecbd952931c167b015a8f82ec85089d112d9b9adcef3887",
+      "destinations": [
+        "test/cta-legacy/verify_s11.js"
+      ]
+    }
+  },
+  "outputs": {
+    "public/cta-lab/css/style.css": "bde293fba86158bc6c033f8ef0d5f99147b18d1d229b0f448a8600f616b85f95",
+    "public/cta-lab/index.html": "1dceac17902fd4c3ee9224bc4c38521d2d7fc07c9e2300b1f43d1e94277e44d4",
+    "public/cta-lab/js/app.js": "b176196c75647c43d8604832167ea237b87639050241bdac1ae2bca1d36679f3",
+    "public/cta-lab/js/core.js": "0c70adc3be6bd8fe3b932ad0711481462bac4341677040aa8de426dda097b86b",
+    "public/cta-lab/js/evidence/facial.js": "17d1efefea20dda7a3e6a62e7eee4d5730194e033b5419fa9d27d25d0dfdc4c7",
+    "public/cta-lab/js/evidence/layers.js": "e25ecebe72112e42fc073b3eb91b4bb96b4b7461e6e6a44eb97d68bdb4926d99",
+    "public/cta-lab/js/evidence/multiangle.js": "3c6c2ce5c033ab27a6d5704e717d1dfdf9292bea49f70c25d8c82ec8cd31c01a",
+    "public/cta-lab/js/evidence/spring.js": "122bf8ba56b29626dea998e9b0027588de3a2b634f6d6cab6b5ca737d7c86aa7",
+    "public/cta-lab/js/evidence/wave.js": "65e2e4d57922a9bb1de9467e7e19ea077414a7795f8742fbc216d9a1b443ef3b",
+    "public/cta-lab/js/facial.js": "cbfbc863811311673534228dc8802781feecf3e2eb7cd2be14d79e45bb99d908",
+    "public/cta-lab/js/layers.js": "a45a42fac9dea21bac3a5f8a8444ed05de2599736e69789eeb2448d467aded8f",
+    "public/cta-lab/js/mesh.js": "7629891123efb26f4cf6a06bd89e1e185f0a7dce91227a0dad2d04c3e2e754a3",
+    "public/cta-lab/js/multiangle.js": "4f74e48b3e916b52000cb41b1d2be4590ba474ad499f63cda5cb35b896fa111f",
+    "public/cta-lab/js/render.js": "c75d7613380b85f51ad771b10c34e687673f58fc01a567e8aec0c5f99f3c40e7",
+    "public/cta-lab/js/skin.js": "ede78f446027d3097bb676557a6db1b11b2848c72569185227e9e884c8819bf0",
+    "public/cta-lab/js/spring.js": "03d379a358671104a9df238dd8c80f96774ac31d0d0aff124c0bb331de8ec91f",
+    "public/cta-lab/js/stages.js": "3f7c0fec6af22274bed6c5ee250cac9023053b736e3004224b1b80f784e5c8ca",
+    "public/cta-lab/js/wave.js": "483a968e954bafa4d19b2533816c41dbe543fe9972bbc1687054bdc14c1c05b3",
+    "public/cta-lab/package.json": "a51bff776fdd53226e2e67d8f654d17dadfe3decc8bf8bf869cba3aff9813826",
+    "public/cta-lab/scripts/capture_evidence.js": "65dabee0a9b19173629f1ef05d028da1ad8128e3b686a2aa90d18e28705f9329",
+    "src/extensions/cta/vendor/core.js": "c11cbf91e532962dfae1e63a6fcc2c5164d5ce35d57ace5419433a718c2159ef",
+    "src/extensions/cta/vendor/evidence/facial.js": "15d47a0b4735243df40ef82668174c1a0ebf9072db1e4d88dc30995fe9018323",
+    "src/extensions/cta/vendor/evidence/layers.js": "bd70eb9318d7a28cb77b1314443f38f5d6e2183b6f6378059beedf9eed0c9657",
+    "src/extensions/cta/vendor/evidence/multiangle.js": "41877b6302a42f5bc77d302f930ac967b0c63726f7f8fdbc8236f0c375bbe7af",
+    "src/extensions/cta/vendor/evidence/spring.js": "15777396491acc67e0fde545103674dd161361e9677dc60ae9b4907d01dc1b7c",
+    "src/extensions/cta/vendor/evidence/wave.js": "26f82ba1985f9e492ad5c660907bbe48fa74e6294b711a6ee4ea4227137925d1",
+    "src/extensions/cta/vendor/facial.js": "e1a620c6bf5065a4258facc51c1c3bd710ac5646a95c71c5fd6479786920f6a9",
+    "src/extensions/cta/vendor/layers.js": "0b01af36f0ab62792397fdd2fa976c9b2a8f16bb14299a17592031ee275a3b50",
+    "src/extensions/cta/vendor/mesh.js": "e8a8a41684b85732197b5ec38c8c67612b033240586cc96c1f4074713539f2b1",
+    "src/extensions/cta/vendor/multiangle.js": "8f2177ef669656c88ef649ade2279486fd6707a6c5de351de83ac527e6fe3583",
+    "src/extensions/cta/vendor/render.js": "bd60d3278d49be2bc522d28acd51466166719f40c5d292b22b486e441314c81d",
+    "src/extensions/cta/vendor/skin.js": "fb48d53a218336a48a5993aa341f90f23b94ae81cd41693aaa7ea50333e55740",
+    "src/extensions/cta/vendor/spring.js": "1d16b028e18cdc9b4bcb35b4245519d2f24a5fb1e0b44f00be9af453771e8980",
+    "src/extensions/cta/vendor/stages.js": "c36a76549579d16016b7762e3fcaf350364af074654de7e61b50c09a8f42d936",
+    "src/extensions/cta/vendor/wave.js": "eb69ba86e397f619ac958561f5060613c67364286cf784fd988146bfb1766d76",
+    "test/cta-legacy/check_stages.js": "5664631161957733eb46437aa29bde415784ef97b5f80630130d648227a28123",
+    "test/cta-legacy/codex_gap_tests.js": "0dc2fbe12e1db46b9ebb34a2247114a48610926bcfd41a66db1c9470dd07fd6f",
+    "test/cta-legacy/codex_gen.js": "3b8ac3e1a3c277931cd6c04caa374f098e00d978cd2f342d1737a3f268b1c3b4",
+    "test/cta-legacy/package.json": "a51bff776fdd53226e2e67d8f654d17dadfe3decc8bf8bf869cba3aff9813826",
+    "test/cta-legacy/smoke.js": "4ba1bb87ea4f7790e495717c3fbd611d8ec43e7a157ad821885318935ac1fb8e",
+    "test/cta-legacy/static_app_harness.js": "6816ab5f324a5bb97b70c51e6c1bc87c5313af493ac8920eb80e01b81b86e529",
+    "test/cta-legacy/verify_s11.js": "729f4118ce2561104ce3d5478b3de6735b25d03e844698d19c31017d1e350e0e"
+  }
+}

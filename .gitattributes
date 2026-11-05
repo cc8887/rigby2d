@@ -1,0 +1,4 @@
+# Preserve the byte-exact CTA snapshots and their SHA-256 provenance on every OS.
+/public/cta-lab/** -text
+/src/extensions/cta/vendor/** -text
+/test/cta-legacy/** -text

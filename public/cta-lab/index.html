@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CTA5 蒙皮算法完整复现 · 三角化 / 双绑 / FFD / Morph / 角度联动 / 弹簧</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header>
+  <div class="logo">CTA<span>5</span></div>
+  <div>
+    <div class="title">蒙皮系统算法完整复现</div>
+    <div class="sub">自动三角化 → 模板绑定 → 双绑 LBS → Pin / FFD / Morph / 角度联动 / 弹簧骨骼</div>
+  </div>
+  <div class="badge">参数取自本地逆向证据 · CTApp.ini / FreeBone.ini / ActorSpriteTranslateAngleLinked.ini</div>
+</header>
+<div id="layout">
+  <nav id="stages">
+    <div class="nav-title">PIPELINE</div>
+  </nav>
+  <main>
+    <div id="canvasWrap"><canvas id="cv" width="960" height="640"></canvas></div>
+    <div id="captionBar">
+      <div id="stageTitle"></div>
+      <div id="stageHint"></div>
+      <div id="legend"></div>
+    </div>
+    <div id="transport">
+      <button id="btnPlay" class="tbtn primary">⏸ 暂停</button>
+      <button id="btnReset" class="tbtn">⟲ 重置本阶段</button>
+      <span id="fps"></span>
+      <span id="meshStats"></span>
+    </div>
+  </main>
+  <aside>
+    <div class="panel"><div class="panel-title">参数 <span class="panel-note">默认值 = ini 真实值</span></div><div id="params"></div></div>
+    <div class="panel"><div class="panel-title">证据链</div><div id="evidence"></div></div>
+    <div class="panel"><div class="panel-title">本阶段算法</div><div id="algoInfo"></div></div>
+  </aside>
+</div>
+<script src="js/core.js"></script>
+<script src="js/mesh.js"></script>
+<script src="js/skin.js"></script>
+<script src="js/evidence/multiangle.js"></script>
+<script src="js/multiangle.js"></script>
+<script src="js/evidence/facial.js"></script>
+<script src="js/facial.js"></script>
+<script src="js/evidence/spring.js"></script>
+<script src="js/spring.js"></script>
+<script src="js/evidence/wave.js"></script>
+<script src="js/wave.js"></script>
+<script src="js/evidence/layers.js"></script>
+<script src="js/layers.js"></script>
+<script src="js/render.js"></script>
+<script src="js/stages.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
