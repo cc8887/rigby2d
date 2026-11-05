@@ -10,8 +10,8 @@ import { saveProfile, loadProfile, bakeFacialProfile, bakeViewProfile } from '..
 const near = (actual, expected, tolerance = 1e-8) => assert.ok(Math.abs(actual - expected) < tolerance, `${actual} != ${expected}`);
 function fixture() {
   const sk = new Skeleton();
-  sk.bones[0].setup = transform(20, -8, 35, 2, 3);
-  sk.bones.push(makeBone('jaw', 0, transform(6, 10, -15, .8, 1.2), 20));
+  sk.bones[0].setup = { ...transform(20, -8, 35), scale_x: 2, scale_y: 3 };
+  sk.bones.push(makeBone('jaw', 0, { ...transform(6, 10, -15), scale_x: .8, scale_y: 1.2 }, 20));
   const mesh = {
     type: 'mesh', name: 'face', image: 'face', color: [1, 1, 1, 1], vertices: null,
     uvs: [0, 0, 1, 0, 0, 1], triangles: [0, 1, 2], hull: 3,

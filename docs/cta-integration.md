@@ -61,6 +61,8 @@ src/editor/main.js              仅一个导入、一处 Scripts 菜单扩展
 public/cta-lab/                  完整原静态演示
 test/cta-legacy/                 原回归套件，独立 CommonJS 边界
 scripts/sync-cta.mjs             显式导入 / SHA 校验 / 本地修改保护
+scripts/cta-source-snapshot.mjs  从固定 Git commit 读取源码，避免换行差异
+scripts/cta-source-patches.mjs   精确锚点的数值修复，生成时统一应用
 ```
 
 没有修改 `src/core`、引擎运行时、原生文件格式或依赖版本。播放只需要上游已有的骨骼、网格、deform、附件和 draw-order 能力；导出的骨骼动画不依赖 CTA 求值器。编辑器入口可独立删除或用上游未来的 JS 扩展入口替换。
@@ -134,6 +136,8 @@ npm run web:build
 
 第一次命令只核对；第二次导入有差异的已审查源码。重复导入输出一致。已有生成文件遭手工修改时，同步器拒绝覆盖，先将自定义逻辑移到 adapter 或 profile。同步前检查源提交；新快照的审查应包含算法、数据及来源变更。
 
+导入读取源仓库 `HEAD` 的 Git blob，不依赖工作树的 CRLF / LF。源代码有未提交修改时拒绝导入，先审查并提交源改动。manifest 第 2 版分别记录源 blob SHA、应用补丁后的 SHA、补丁 ID 与补丁集哈希。`cta-source-patches.mjs` 同时作用于实验室和 ESM 模块；每个锚点必须匹配一次，源实现变化后拒绝套用旧补丁。原 `cta_skinning_demo` 仓库保持不动。
+
 ## 跟进 Rigby 上游
 
 保持源快照、原生适配、编辑器接线为不同提交；无需把 CTA 行为混入 `Pose`、mesh evaluator 或各引擎运行时。更新顺序：
@@ -153,7 +157,7 @@ npm run web:build
 ## 当前验证结果
 
 - 上游安装依赖后的基线：257 项测试通过。
-- 集成后的完整 `npm test`：291 项测试通过；其中源演示 runner 实际执行原来的 201 项断言。
+- 初版集成 `npm test` 为 291 项；本轮算法补强后的结果和覆盖范围见 [算法回归报告](cta-algorithm-regression.md)。源演示 runner 继续实际执行原来的 201 项断言。
 - `npm run web:build` 通过。CTA 工具箱以独立 chunk 按需载入；Vite 对大于 500 kB 的 chunk 保留体积提示。
 - 实际 Chromium 操作通过：创建参考角色，FFD / IK 参考动作、网格变形、路径、弹簧、精简、17 阶段导航、撤销及重做；无页面脚本异常。
 - 浏览器中 `.rigby` ZIP 写入 / 重开通过：骨骼权重、动画、元数据和 PNG 像素一致，无缺图警告。
