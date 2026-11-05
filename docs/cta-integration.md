@@ -1,0 +1,167 @@
+# CTA 功能集成（开发分支）
+
+本分支将 `cta_skinning_demo` 已有的 17 阶段移入 Rigby2D，并提供原生角色工具和参考角色的动画烘焙。入口为 **Scripts → CTA 工具箱 / CTA Tools…**。
+
+上游基线为 `jaisurya-dev-art/rigby2d` 的 `develop`，commit `4644d771d66ffd783fda29cabfb4f60bb3aced74`；本地工作分支为 `codex/cta-feature-integration`。源演示基线为 `d5bfcc18bcab6c84d2afdca3c0a0d69ec65dd863`。逐文件来源及 SHA-256 见 `src/extensions/cta/vendor/source-manifest.json`。
+
+## 使用
+
+```powershell
+npm ci
+npm run web:dev
+```
+
+打开开发服务器后，进入 Scripts 菜单中的工具箱：
+
+1. **当前角色工具**：对当前项目生成双骨权重、FFD/Morph/Pin 变形、路径缓动、弹簧动画，或精简当前动画。结构编辑和烘焙都可撤销；新动画使用唯一名称。
+2. **CTA 参考角色**：创建原演示的模板骨骼与真正的加权网格，再选择动作和效果烘焙。关掉工具箱，在 Rigby 主视口、时间轴、网格工具中继续编辑；按正常流程保存 `.rigby` 或导出骨骼数据。
+3. **17 阶段实验室**：完整的原演示，包括参数、证据表、固定点、IK 目标和鼠标路径。该实验室在自己的 iframe 中运行，其参数不会直接修改当前 Rigby 项目。
+
+烘焙在指定采样时刻重现算法输出，时刻之间由 Rigby 原生线性关键帧插值。弹簧属于顺序模拟，采样率会影响结果。参考角色的单张纹理不代表独立的五官贴图或补片图层。
+
+参考角色的原始过滤网格包含孔洞和未使用顶点，不满足当前上游二进制 `.skel` 写入器的拓扑约束。参考角色使用 `.rigby` 或骨骼 JSON 保存 / 导出；本分支没有为二进制导出伪造 hull 或改变源网格。
+
+## 功能对应
+
+“实验室”列均指原演示已经实现的行为；源项目的差距报告、未实现计划和未验证的专有引擎行为不计入已迁移功能。
+
+| 阶段 | 完整实验室 | Rigby 原生接入 |
+| --- | --- | --- |
+| S1 图元 / 掩膜 | 保留 | 参考角色按原解析图元和掩膜构建；任意图片可走上游网格工具 |
+| S2 自动三角化 | 保留 | 参考角色使用原采样、Delaunay 和质量过滤；上游图片网格生成保持可用 |
+| S3 模板 / 双骨权重 | 保留 | 参考骨架导入；当前任意网格可按选定骨骼生成两影响权重 |
+| S4 LBS / Pin | 保留 | 原生 weighted mesh；固定点通过逐影响 deform 保持世界位置 |
+| S5 FFD | 保留 | 当前网格呼吸晶格 / 通用 lattice API；原生 deform 轨道 |
+| S6 Morph | 保留 | 当前网格形状插值 / 通用目标 API；参考 Smile / Blink |
+| S7 角度联动 / 弹簧 | 保留 | 参考头部投影、耳朵惯性；保存成骨骼与变形轨道 |
+| S8 16 视位 | 保留 | 参考角色的 viseme API 与三部件强度；自动音频处理使用上游 Lip Sync |
+| S9 双骨 IK | 保留 | 参考动作可烘焙 IK；任意角色继续使用上游实时 IK 约束 |
+| S10 关键帧精简 | 保留 | 按数值误差精简原生骨骼曲线；保留非线性和离散关键帧 |
+| S11 精灵角度全表 | 保留 | 原表查询 API；参考角色使用原来的唯一命中区域近似 |
+| S12 FreeBone | 保留 | 原模板尺度 / 重定向算法 API；真正跨角色动画重定向复用上游 Retarget |
+| S13 多视角 / 跨角 FFD | 保留 | 26→10→6、hold、smoothFFD API；显式视图资产映射可烘焙附件切换 |
+| S14 面部标定 | 保留 | 全部原通道 / 端点 API；通过具名 profile 将通道映射为原生骨骼 / morph 轨道 |
+| S15 三模式 / 七分布 / 预设 | 保留 | 选定骨骼或链条烘焙；平移 / 伸缩预设可写成原生 translate / scale |
+| S16 鼠标路径 / 36 缓动 | 保留 | 当前骨骼手绘路径 → 原生 translate 轨道；保留 overshoot |
+| S17 层序 / 补片 / 遮罩 | 保留 | 显式映射的层序和 clipping API；参考单网格不自动生成独立图层或补片资产 |
+
+原数据表与公式重建的边界沿用源代码注释：面部几何、角度投影、弹簧积分器、图层方向解释等包含演示约定，并非经过验证的 CTA 原生引擎复刻。Spring 的 CollisionRadius 在源项目只是可视化参数，没有碰撞求解器。
+
+## 隔离与扩展
+
+```text
+src/editor/main.js              仅一个导入、一处 Scripts 菜单扩展
+  └─ src/extensions/cta/editor.js
+       └─ workspace.js          点击后才载入的编辑器 UI
+            ├─ reference-rig.js 参考角色与管线烘焙
+            ├─ rigby-adapter.js 通用原生 authoring 操作
+            ├─ profiles.js      具名角色标定与视角映射
+            └─ runtime.js       每个调用者独立的 CTA namespace
+                 └─ vendor/     可再生成的原算法与数据快照
+public/cta-lab/                  完整原静态演示
+test/cta-legacy/                 原回归套件，独立 CommonJS 边界
+scripts/sync-cta.mjs             显式导入 / SHA 校验 / 本地修改保护
+```
+
+没有修改 `src/core`、引擎运行时、原生文件格式或依赖版本。播放只需要上游已有的骨骼、网格、deform、附件和 draw-order 能力；导出的骨骼动画不依赖 CTA 求值器。编辑器入口可独立删除或用上游未来的 JS 扩展入口替换。
+
+新增参考角色资料存于 `Skeleton.extra.cta.reference`，角色标定存于 `Skeleton.extra.cta.profiles`，都带版本号。保存几何对应关系以及骨骼 / slot / attachment **名称**；当前调用时解析成上游使用的索引。标定只保存 JSON 数据，不持久化闭包、运行时实例或对象指针。缺失的资产和不支持的版本明确报错。
+
+`.gitattributes` 只为三处生成快照目录关闭自动换行转换，保证 Windows / Linux 检出后的文件字节与来源清单一致。手写 adapter 和上游其他文件仍使用各自的正常 Git 策略。
+
+### 算法调用
+
+```js
+import { createRuntime } from '../src/extensions/cta/runtime.js';
+import { bakeBonePath } from '../src/extensions/cta/rigby-adapter.js';
+
+const cta = createRuntime();
+const channels = cta.facial.channelMix({ x: 1 }, { mode: 'KeyEdit', group: 'mouth' });
+// 通道保留原来的百分数单位；不要直接当作 [-1, 1]。
+
+bakeBonePath(skeleton, {
+  animation: 'CTA path',
+  bone: skeleton.boneIndex('hand'),
+  path: [[0, 0], [100, 50], [160, 0]], // Rigby 世界坐标，Y 向上
+  duration: 2,
+  fps: 30,
+  easing: 'TT_LINEAR',
+});
+```
+
+`rigby-adapter.js` 的各导出函数均附参数说明。可传入一个已有 Animation 实例组合多个操作；传动画名称会创建唯一名称的新动画。复杂角色应先定义 profile，再烘焙，避免把源演示的固定坐标或通道编号套到未标定的角色上。
+
+### 面部与视角标定
+
+`profiles.js` 提供 `saveProfile`、`loadProfile`、`bakeFacialProfile` 和 `bakeViewProfile`。例如将源口型通道标定到用户自己的网格：
+
+```js
+import { saveProfile, bakeFacialProfile } from '../src/extensions/cta/profiles.js';
+
+saveProfile(skeleton, 'my-face', {
+  version: 1,
+  face: { mode: 'KeyEdit', group: 'mouth' },
+  morphs: {
+    morph_26: [{
+      slot: 'mouth',
+      attachment: 'mouth-mesh',
+      deltas: worldDeltas, // 用户标定的完整 [dx,dy,...]，每个顶点一对
+    }],
+  },
+});
+const { animation, report } = bakeFacialProfile(skeleton, {
+  profile: 'my-face',
+  animation: 'mouth control',
+  frames: [{ time: 0, x: 0 }, { time: .5, x: 1 }, { time: 1, x: 0 }],
+});
+// report.unmapped 列出产生了值、但没有目标映射的通道。
+```
+
+骨骼映射格式为 `bones: {bone_01: {bone: 'jaw', rotate: 20, translate: [0, -4], scale: [0, .1]}}`。数值是通道为 100 时相对于 setup 的增量；Morph 先求值骨骼姿态，再加入世界空间位移。
+
+视角 profile 使用 `level: 26 | 10 | 6` 和 `views: {角度名: {slot名: attachment名或null}}`。角度名由 `cta.multiangle.classify(...).level26/level10/level6.name` 获取，不能把任意自定义贴图名当作角度名。`bakeViewProfile` 的输入帧为 `{time, yaw, pitch}`，先使用原 15° hold，再选择映射附件。缺少目标视图会整体失败；显式 `null` 表示隐藏 slot。两个 profile 烘焙 API 始终创建新动画，失败不发布部分结果。
+
+## 更新源演示
+
+不要手改 `vendor/`、`public/cta-lab/` 或 `test/cta-legacy/`。它们由同一快照生成：
+
+```powershell
+node scripts/sync-cta.mjs --source G:/Github/cta_skinning_demo --check
+node scripts/sync-cta.mjs --source G:/Github/cta_skinning_demo
+npm test
+npm run web:build
+```
+
+第一次命令只核对；第二次导入有差异的已审查源码。重复导入输出一致。已有生成文件遭手工修改时，同步器拒绝覆盖，先将自定义逻辑移到 adapter 或 profile。同步前检查源提交；新快照的审查应包含算法、数据及来源变更。
+
+## 跟进 Rigby 上游
+
+保持源快照、原生适配、编辑器接线为不同提交；无需把 CTA 行为混入 `Pose`、mesh evaluator 或各引擎运行时。更新顺序：
+
+```powershell
+git fetch origin develop
+git rebase origin/develop
+npm ci
+npm test
+npm run web:build
+```
+
+主要潜在冲突为 `src/editor/main.js` 的导入与 Scripts 菜单；保持新增菜单项即可。更重要的语义兼容点是 `Skeleton` snapshot / extra、Animation 轨道布局、Pose 世界矩阵与每个 influence 的 deform 布局、App 的 history / loadDocument。新增测试通过实际求值和 roundtrip 检查这些接口；测试失败应在 adapter 修复，先避免修改上游核心。
+
+每次升级还应在浏览器检查：打开工具箱；创建参考角色；烘焙有 FFD / IK 的动作；在主时间轴播放；撤销 / 重做；保存并重新打开 `.rigby`；在非根骨骼和旋转父骨下运行路径与固定点；打开实验室全部 17 阶段。上游以后若提供正式 JS 插件生命周期，可只替换 `editor.js` 的接入方式，保留算法、标定和烘焙层。
+
+## 当前验证结果
+
+- 上游安装依赖后的基线：257 项测试通过。
+- 集成后的完整 `npm test`：291 项测试通过；其中源演示 runner 实际执行原来的 201 项断言。
+- `npm run web:build` 通过。CTA 工具箱以独立 chunk 按需载入；Vite 对大于 500 kB 的 chunk 保留体积提示。
+- 实际 Chromium 操作通过：创建参考角色，FFD / IK 参考动作、网格变形、路径、弹簧、精简、17 阶段导航、撤销及重做；无页面脚本异常。
+- 浏览器中 `.rigby` ZIP 写入 / 重开通过：骨骼权重、动画、元数据和 PNG 像素一致，无缺图警告。
+- 参考管线与原演示在采样时刻的顶点误差小于 `1e-8`；JSON snapshot、3.8 / 4.2 / 4.3 适用的往返测试通过。
+- 同步器 `--check`、重复同步零写入和 Git 提交内容的逐文件 SHA 校验通过。
+
+本轮验证的是 Web 编辑器和原生数据接口；未构建 Windows 安装包。
+
+## 范围与来源
+
+本分支是本地集成实现，保留 Rigby2D 自身的授权与品牌边界。源演示的文本快照附带采集路径 / hash；未引入 CTA 可执行文件、二进制、安装图片或专有角色素材。新增参考纹理由演示网格在本地绘制。后续发布上游 PR 或分发包含原始配置快照的插件时，应另行审查该快照的分发权利。

@@ -36,6 +36,7 @@ import { uiIcon } from './ui.js';
 import * as log from './log.js';
 import { toggleLogWindow, windowOpen as logOpen } from './logwindow.js';
 import { Scripts } from './scripting/scriptui.js';
+import { ctaMenuItems } from '../extensions/cta/editor.js';
 import { createTutorials } from './tutorials/index.js';
 import { openAiConnect } from './aiconnect.js';
 import { installPanelSync } from './panelsync.js';
@@ -352,7 +353,7 @@ function menus() {
       { label: t('Zoom to 100%'), shortcut: sc('view.actual'), action: () => zoomActual() },
       // The renderer and the shortcut preset are in Preferences (Interface, Keyboard).
     ],
-    Scripts: scripts.menu(),
+    Scripts: [...scripts.menu(), 'separator', ...ctaMenuItems(app)],
     Help: [
       // Four groups: what's new, learning, the community and problems, then Rigby2D itself.
       { label: t("What's new in {version}…", { version: TOUR_RELEASE }), action: whatsNew },
