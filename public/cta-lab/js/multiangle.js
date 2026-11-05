@@ -22,15 +22,20 @@ window.CTA = window.CTA || {};
   const definitions = D["MultiAngle/AngleDef.ini"].Angle;
   const names = Object.keys(definitions);
   const idOf = a => {
-    if (a && typeof a === "object") return a.id == null ? idOf(a.angle) : a.id;
-    if (typeof a === "number") return a;
+    if (a && typeof a === "object") return a.id == null ? idOf(a.angle) : idOf(a.id);
+    if (typeof a === "number") {
+      if (!Number.isFinite(a)) throw new TypeError("Finite angle ID required");
+      return a;
+    }
     const unit = classes[0].find(u => u.name === a);
     if (!unit) throw new RangeError("Unknown angle: " + a);
     return unit.id;
   };
   function input(a) {
     const p = typeof a === "number" ? { x: a, y: 0 } : a;
-    const x = p.x == null ? p.yaw || 0 : p.x, y = p.y == null ? p.pitch || 0 : p.y;
+    if (!p || typeof p !== "object" || Array.isArray(p)) throw new TypeError("An angle or yaw/pitch object is required");
+    const x = p.x == null ? p.yaw == null ? 0 : p.yaw : p.x;
+    const y = p.y == null ? p.pitch == null ? 0 : p.pitch : p.y;
     if (!Number.isFinite(x) || !Number.isFinite(y)) throw new TypeError("Finite yaw/pitch required");
     const part = String(p.part == null ? 0 : p.part);
     if (!REPLACE[part]) throw new RangeError("Unknown replacement part: " + part);
@@ -73,6 +78,7 @@ window.CTA = window.CTA || {};
     return { setup: raw.Setup, pairs: Array.from({ length: Number(raw.Setup.UnitCount) }, (_, i) => Object.fromEntries(Object.entries(raw[i]).map(([k, v]) => [k, Number(v)]))) };
   });
   function transitionFrames(frames) {
+    if (!Number.isFinite(frames)) throw new TypeError("Finite transition frame count required");
     const s = transitionTables[0].setup;
     return M.clamp(frames, Number(s.MinSpaceFrame), Number(s.MaxSpaceFrame));
   }
@@ -84,8 +90,12 @@ window.CTA = window.CTA || {};
     const result = { from: f, to: toId, t: u, supported: !!pair, smoothStrength: pair ? pair.SmoothStrength : 0,
       squashStrength: pair ? pair.SquashStrength : 0, smoothDirection: pair ? pair.SmoothDirection : null,
       adjustDirection: pair ? pair.AdjustDirection : null, keyProportion: Number(table.setup.KeyProportion) };
-    if (from && from.points && to && to.points) {
+    const hasFromPoints = from && typeof from === "object" && Object.hasOwn(from, "points");
+    const hasToPoints = to && typeof to === "object" && Object.hasOwn(to, "points");
+    if (hasFromPoints || hasToPoints) {
+      if (!hasFromPoints || !hasToPoints || !Array.isArray(from.points) || !Array.isArray(to.points)) throw new TypeError("Both FFD endpoints require point arrays");
       if (from.points.length !== to.points.length) throw new RangeError("FFD control counts differ");
+      if (![...from.points, ...to.points].every(p => p && Number.isFinite(p.x) && Number.isFinite(p.y))) throw new TypeError("Finite FFD points required");
       const env = 4 * u * (1 - u);
       const axis = result.smoothDirection === 1 ? "y" : "x";
       const other = axis === "y" ? "x" : "y";

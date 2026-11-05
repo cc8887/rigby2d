@@ -34,7 +34,8 @@ window.CTA = window.CTA || {};
   }
   for (const fn of [expo, circ, back, elastic, out(bounceOut)]) functions.push(fn, out(fn), inout(fn));
   function ease(type, t) {
-    const id = typeof type === "string" && Object.hasOwn(types, type) ? types[type] : Number(type);
+    const numeric = typeof type === "number" || (typeof type === "string" && type.trim() !== "");
+    const id = typeof type === "string" && Object.hasOwn(types, type) ? types[type] : numeric ? Number(type) : NaN;
     if (!Number.isInteger(id) || !functions[id]) throw new RangeError("Unknown WAVE transition type: " + type);
     if (!Number.isFinite(t)) throw new TypeError("Finite easing progress required");
     const u = M.clamp(t, 0, 1);
@@ -70,12 +71,20 @@ window.CTA = window.CTA || {};
     const keep = new Set([0, pts.length - 1]), stack = [[0, pts.length - 1]];
     while (stack.length) {
       const [first, last] = stack.pop(); let max = eps, chosen = -1;
-      for (let i = first + 1; i < last; i++) { const distance = M.distToSeg(pts[i], pts[first], pts[last]).d; if (distance > max) { max = distance; chosen = i; } }
+      const a = pts[first], b = pts[last], dx = b.x - a.x, dy = b.y - a.y;
+      const squared = dx * dx + dy * dy, length = Math.hypot(dx, dy);
+      for (let i = first + 1; i < last; i++) {
+        const p = pts[i], px = p.x - a.x, py = p.y - a.y, dot = px * dx + py * dy;
+        const distance = !length || dot <= 0 ? Math.hypot(px, py) : dot >= squared ? Math.hypot(p.x - b.x, p.y - b.y) : Math.abs(px * dy - py * dx) / length;
+        if (distance > max) { max = distance; chosen = i; }
+      }
       if (chosen >= 0) { keep.add(chosen); stack.push([first, chosen], [chosen, last]); }
     }
     return [...keep].sort((a, b) => a - b).map(i => pts[i]);
   }
   function samplePath(points, progress) {
+    if (!Array.isArray(points) || !points.every(p => p && Number.isFinite(p.x) && Number.isFinite(p.y))) throw new TypeError("Finite path points required");
+    if (!Number.isFinite(progress)) throw new TypeError("Finite path progress required");
     if (!points.length) return null;
     if (points.length === 1) return { x: points[0].x, y: points[0].y };
     const lengths = points.slice(1).map((p, i) => M.vdist(points[i], p)), total = lengths.reduce((a, b) => a + b, 0);

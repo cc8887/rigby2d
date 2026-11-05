@@ -163,9 +163,10 @@ window.CTA = window.CTA || {};
     for (let vi = 0; vi < verts.length; vi++) {
       const p = verts[vi];
       if (p.x < b.x0 || p.x > b.x1 || p.y < b.y0 || p.y > b.y1) continue;
-      const u = M.clamp((p.x - b.x0) / (b.x1 - b.x0), 0, 0.9999);
-      const v = M.clamp((p.y - b.y0) / (b.y1 - b.y0), 0, 0.9999);
-      const c0 = Math.floor(u * L.cols), r0 = Math.floor(v * L.rows);
+      const u = M.clamp((p.x - b.x0) / (b.x1 - b.x0), 0, 1);
+      const v = M.clamp((p.y - b.y0) / (b.y1 - b.y0), 0, 1);
+      const c0 = Math.min(L.cols - 1, Math.floor(u * L.cols));
+      const r0 = Math.min(L.rows - 1, Math.floor(v * L.rows));
       const fu = u * L.cols - c0, fv = v * L.rows - r0;
       const i00 = r0 * (L.cols + 1) + c0;
       const d00 = disp[i00], d10 = disp[i00 + 1], d01 = disp[i00 + L.cols + 1], d11 = disp[i00 + L.cols + 2];
@@ -488,16 +489,19 @@ window.CTA = window.CTA || {};
   }
   /* 双骨解析 IK：余弦定理求肩/肘角度，肘置于方向规则一侧 */
   function solveTwoBoneIK(S, T, L1, L2, ruleDeg, autoFlip, squash, sideSign) {
+    if (!S || !T || ![S.x, S.y, T.x, T.y, L1, L2].every(Number.isFinite) || L1 <= 0 || L2 <= 0) throw new RangeError("Finite IK points and positive bone lengths required");
+    ruleDeg = ruleDeg == null ? 0 : ruleDeg;
+    if (!Number.isFinite(ruleDeg) || (sideSign != null && !Number.isFinite(sideSign))) throw new TypeError("Finite IK direction required");
     const dx = T.x - S.x, dy = T.y - S.y;
-    const d = Math.hypot(dx, dy) || 1e-6;
-    const ux = dx / d, uy = dy / d;
-    const reach = L1 + L2, minD = Math.abs(L1 - L2) + 1e-4;
-    let dd = d, clamped = false, stretched = false;
-    if (d > reach) {
-      if (squash) stretched = true;
-      else { clamped = true; dd = reach - 1e-3; }
-    } else if (d < minD) { clamped = true; dd = minD; }
-    const cosA = M.clamp((L1 * L1 + dd * dd - L2 * L2) / (2 * L1 * dd), -1, 1);
+    const d = Math.hypot(dx, dy), reach = L1 + L2, minD = Math.abs(L1 - L2);
+    if (!Number.isFinite(d) || !Number.isFinite(reach)) throw new RangeError("IK geometry exceeds the finite domain");
+    const ux = d > 0 ? dx / d : 1, uy = d > 0 ? dy / d : 0;
+    const dd = M.clamp(d, minD, reach);
+    const stretched = !!squash && d > reach;
+    const clamped = d < minD || (!stretched && d > reach);
+    // Normalize the cosine law; no absolute epsilon changes the reachable annulus.
+    const size = Math.max(L1, L2, dd), a1 = L1 / size, a2 = L2 / size, distance = dd / size;
+    const cosA = dd === 0 ? 0 : M.clamp((a1 * a1 + distance * distance - a2 * a2) / (2 * a1 * distance), -1, 1);
     const a = Math.acos(cosA);
     /* 肘部方向规则：ruleDeg=0 → 肘垂落；±90° → 肘外翻（sideSign 镜像左右） */
     const sg = sideSign || 1;
@@ -512,9 +516,7 @@ window.CTA = window.CTA || {};
     const baseAng = Math.atan2(uy, ux);
     const eAng = baseAng + side * a;
     const E = { x: S.x + L1 * Math.cos(eAng), y: S.y + L1 * Math.sin(eAng) };
-    const hdx = T.x - E.x, hdy = T.y - E.y;
-    const hLen = Math.hypot(hdx, hdy) || 1e-6;
-    const H = stretched ? { x: T.x, y: T.y } : { x: E.x + L2 * hdx / hLen, y: E.y + L2 * hdy / hLen };
+    const H = stretched || !clamped ? { x: T.x, y: T.y } : { x: S.x + ux * dd, y: S.y + uy * dd };
     return { E: E, H: H, clamped: clamped, stretched: stretched, side: side, d: d, reach: reach };
   }
   /* 应用到 FK：覆盖肩/前臂/手三骨骼的世界仿射（LBS 自动跟随重蒙皮） */
