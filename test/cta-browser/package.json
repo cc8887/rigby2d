@@ -1,0 +1,10 @@
+{
+  "name": "rigby-cta-browser-regression",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Isolated browser dependencies for CTA functional and frame comparison tests",
+  "devDependencies": {
+    "playwright": "1.64.1"
+  }
+}

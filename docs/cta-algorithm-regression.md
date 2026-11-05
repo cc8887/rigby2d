@@ -87,3 +87,5 @@ node --experimental-test-coverage --test-coverage-include='**/src/extensions/cta
 ```
 
 本轮覆盖数学重建、配置表和原生保存 / 求值行为；未做 CTA 专有引擎的逐帧差分、GPU / 各外部引擎运行时差分或 Windows 安装包构建。
+
+后续新增真实界面功能测试、13 场景 / 793 帧的原演示对 Rigby 数值及像素对照，以及极短时长回归。当前完整 Node 测试为 398/398，浏览器功能为 18/18；原生软件画面对照保留其失败结果，见[功能与逐帧回归报告](cta-functional-regression.md)。以上 381 项算法结果和覆盖率是上一轮测量，未将新增浏览器 / 对照代码计入旧覆盖率。
