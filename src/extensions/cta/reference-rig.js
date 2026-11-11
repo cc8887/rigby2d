@@ -13,7 +13,7 @@ import { Pose } from '../../core/pose.js';
 import { createRuntime } from './runtime.js';
 
 const VERSION = 1;
-const MESH_KEYS = ['spacing', 'maskExpand', 'areaMul', 'angleParam', 'curveTol', 'densifyHand', 'densifyFace', 'seed'];
+const MESH_KEYS = ['spacing', 'maskExpand', 'areaMul', 'angleParam', 'curveTol', 'densifyHand', 'densifyFace', 'seed', 'splitParts'];
 const PIPELINE_KEYS = ['motion', 'useLBS', 'useFFD', 'ffdAmp', 'ffdRate', 'useMorph', 'smile', 'blink',
   'useViseme', 'viseme', 'visemeW', 'visJaw', 'visLips', 'visTongue', 'useAngle', 'headTurn', 'parallax',
   'useSpriteAngle', 'spriteParts', 'useSpring', 'springK', 'springC', 'boneStrength', 'useIK',
@@ -92,7 +92,7 @@ export function createReferenceRig(options = {}) {
   const height = positive(options.height ?? 640, 'height');
   const origin = options.origin ? [...options.origin] : [430, 494];
   if (origin.length !== 2 || origin.some((v) => !Number.isFinite(v))) throw new TypeError('origin must contain two finite numbers');
-  const meshOptions = { ...options.meshOptions, ...select(options, MESH_KEYS) };
+  const meshOptions = { splitParts: true, maskExpand: 0, ...options.meshOptions, ...select(options, MESH_KEYS) };
   const mesh = options.mesh ?? runtime.mesh.triangulate(meshOptions);
   checkMesh(mesh);
   const bindingOptions = {
@@ -145,7 +145,8 @@ export function createReferenceRig(options = {}) {
     slotName, attachmentName, rootName: 'root', meshOptions: copy(mesh.params ?? meshOptions), bindingOptions,
     // Store the actual geometry so a future triangulator revision cannot silently change
     // vertex correspondence when reopening an existing project and baking another motion.
-    sourceMesh: { verts: mesh.verts.map((p) => ({ x: p.x, y: p.y })), tris: mesh.tris.map((t) => [...t]) },
+    sourceMesh: { verts: mesh.verts.map((p) => ({ x: p.x, y: p.y })), tris: mesh.tris.map((t) => [...t]),
+      ...(mesh.vertexParts ? { vertexParts: [...mesh.vertexParts] } : {}) },
     note: 'Evidence-informed algorithm demonstration; inferred geometry, binding and motion semantics are not a verified CTA implementation.',
   } };
   return { doc, mesh, binding, imageName, width, height, attachment, attachmentName, slotIndex: 0, runtime,

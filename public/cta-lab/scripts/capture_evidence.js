@@ -7,7 +7,7 @@ const fs = require("fs"), path = require("path"), crypto = require("crypto");
 const ROOT = "C:/Program Files/Reallusion/Cartoon Animator 5/APData/Default";
 const GROUPS = {
   multiangle: ["MultiAngle/AngleDef.ini", "MultiAngle/DefaultAngleMappingTable.ini", "MultiAngle/ReplaceMap.ini", "MultiAngle/SmoothFFDMap.ini", "MultiAngle/SmoothFFDFootMap.ini"],
-  facial: ["FaceGroup/KeyEdit/*.ini", "FaceGroup/Puppet/*.ini", "FaceProfile/*/*.ini", "FacialDeform.ini"],
+  facial: ["FaceGroup/KeyEdit/*.ini", "FaceGroup/Puppet/*.ini", "FaceProfile/*/*.ini", "FacialDeform.ini", "FacialMorpherAni.ini"],
   spring: ["Spring/Setting.ini", "Spring/*.json"],
   wave: ["ObjectPuppet/Setting.ini"],
   layers: ["OptimizeLayer.ini", "OptimizeLayerFront.ini", "OptimizeLayerBack.ini", "OptimizePatch.ini", "SmoothAngle/FacialSmoothAngleDataPreset.ini"]
@@ -39,6 +39,28 @@ function parseDeform(text) {
   }
   return { controls, blocks };
 }
+function parseMorpherAni(text) {
+  const poses = {}; let poseCount = 0, nodeCount = 0;
+  const poseHead = /^\s*([^\s=]+)\s*=\s*\{\s*$/, nodeLine = /^\s*([^\s=]+)\s*=\s*\{\s*\[([^\]]+)\],\s*\(quat\s+([^)]+)\),\s*\[([^\]]+)\]\s*\}\s*$/, closeLine = /^\s*\}\s*$/;
+  let current = null;
+  for (const line of text.split(/\r?\n/)) {
+    if (/^\s*[;#]/.test(line)) continue;
+    const head = line.match(poseHead);
+    if (head) { current = poses[head[1]] = {}; poseCount++; continue; }
+    if (!current) continue;
+    const close = line.match(closeLine);
+    if (close) { current = null; continue; }
+    const node = line.match(nodeLine);
+    if (!node) throw new Error("Malformed FacialMorpherAni line: " + line.trim());
+    current[node[1]] = {
+      position: node[2].trim().split(/[\s,]+/).map(Number),
+      rotation: node[3].trim().split(/[\s,]+/).map(Number),
+      scale: node[4].trim().split(/[\s,]+/).map(Number)
+    };
+    nodeCount++;
+  }
+  return { poses, poseCount, nodeCount };
+}
 function expand(pattern) {
   const pieces = pattern.split("/");
   let dirs = [ROOT];
@@ -63,7 +85,7 @@ function capture(group) {
     const bytes = fs.readFileSync(absolute);
     // ASCII keys/numbers are unchanged by Big5; comments also remain readable.
     const text = bytes[0] === 0xef ? bytes.toString("utf8").replace(/^\uFEFF/, "") : new TextDecoder("big5").decode(bytes);
-    const data = file === "FacialDeform.ini" ? parseDeform(text) : file.endsWith(".json") ? JSON.parse(text) : parseIni(text);
+    const data = file === "FacialDeform.ini" ? parseDeform(text) : file === "FacialMorpherAni.ini" ? parseMorpherAni(text) : file.endsWith(".json") ? JSON.parse(text) : parseIni(text);
     if (group === "wave") data.enum = Object.fromEntries([...text.matchAll(/;\s*(TT_\w+)\s*=\s*(\d+)/g)].map(m => [m[1], Number(m[2])]));
     files[file] = data;
     sources.push({ file, sha256: crypto.createHash("sha256").update(bytes).digest("hex"), lines: text.split(/\r?\n/).length });
@@ -75,4 +97,4 @@ function capture(group) {
   console.log(group + ": captured " + sources.length + " read-only text sources");
 }
 if (require.main === module) capture(process.argv[2]);
-module.exports = { ROOT, parseIni, parseDeform, capture };
+module.exports = { ROOT, parseIni, parseDeform, parseMorpherAni, capture };

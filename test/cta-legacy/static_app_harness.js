@@ -3,7 +3,7 @@
  */
 "use strict";
 const fs = require("fs"), path = require("path"), vm = require("vm"), assert = require("assert");
-module.exports = function runStaticApp() {
+module.exports = function runStaticApp(inspect) {
   const root = path.resolve(__dirname, "../../public/cta-lab"), elements = new Map(), events = new Map();
   let callback, clips = 0, frames = 0, clock = 0;
   const ctx = new Proxy({}, { get(obj, key) {
@@ -45,7 +45,8 @@ module.exports = function runStaticApp() {
   function frame() { clock += 16; callback(clock); frames++; }
   frame();
   const buttons = elements.get("stages").children;
-  assert.equal(buttons.length, 17);
+  assert.equal(buttons.length, 18);
+  if (typeof inspect === "function") inspect({ sandbox, elements, buttons, frame });
   for (const button of buttons) { button.onclick(); frame(); frame(); }
   const pathButton = buttons.find(b => b.dataset.id === "s16"); pathButton.onclick(); frame();
   function mouse(type, x, y) { for (const fn of cv.listeners[type] || []) fn({ clientX: x, clientY: y }); }

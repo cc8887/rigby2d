@@ -112,6 +112,18 @@ test('native weighted mesh follows reflected local rotations for every source mo
   }
 });
 
+test('default reference has independent part topology and retains binding provenance after reopening', () => {
+  const {doc,mesh,attachment}=createReferenceRig({spacing:30});
+  assert(mesh.vertexParts?.length===mesh.verts.length);
+  for(const tri of mesh.tris) assert.equal(new Set(tri.map(i=>mesh.vertexParts[i])).size,1,'triangle cannot connect different sprites');
+  for(let i=0;i<mesh.verts.length;i++)if(mesh.vertexParts[i]==='handL') {
+    assert(attachment.weights[i].every(w=>['handL','foreL'].includes(doc.bones[w.bone].name)),'hand vertices cannot bind to torso/legs');
+  }
+  const reopened=Skeleton.fromJson(doc.toJson());
+  assert.deepEqual(reopened.extra.cta.reference.sourceMesh.vertexParts,mesh.vertexParts);
+  assert(bakeReferenceMotion(reopened,{duration:.1,motion:'raise',add:false}));
+});
+
 const EFFECT_CASES = [
   { label: 'all post-skin effects', options: { motion: 'idle', useFFD: true, ffdAmp: 1.3, ffdRate: 2.4,
     useMorph: true, smile: 0.8, blink: 0.6, useViseme: true, viseme: 'Ah', visemeW: 0.9,

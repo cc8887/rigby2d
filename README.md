@@ -82,6 +82,8 @@
 
 ## Documentation
 
+Local CTA integration: [CTA tools](docs/cta-integration.md) · [Import cleaned 3D motion into native editable animation](docs/cta-mocap.md).
+
 **[Read the documentation](https://rigby2d.com/docs/)**: guides with screenshots for every part of the editor, the
 runtimes and the MCP server. The pages are also in [`docs/`](docs/).
 

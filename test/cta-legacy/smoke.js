@@ -16,6 +16,20 @@ const mr = MESH.triangulate({ spacing: 14, maskExpand: 14, curveTol: 0.7, densif
 check("triangulate", mr.tris.length > 200 && mr.stats.verts > 200,
   "verts=" + mr.stats.verts + " tris=" + mr.stats.tris + " ms=" + mr.stats.ms + " maxAng=" + mr.stats.maxAngle);
 
+/* 1b. 无跨区桥接：任意三角形的三边中点都必须在掩膜内。
+ * 缺失此判定时 Delaunay 会横跨空白区焊接两个部件（手↔脚 128px 扇形细三角）。 */
+{
+  let bridge = 0;
+  const E = [[0, 1], [1, 2], [2, 0]];
+  for (const t of mr.tris) {
+    const v = t.map(i => mr.verts[i]);
+    for (const [a, b] of E) {
+      if (!MESH.nearInside(mr.mask, mr.bb, (v[a].x + v[b].x) / 2, (v[a].y + v[b].y) / 2)) { bridge++; break; }
+    }
+  }
+  check("no cross-part bridge triangles", bridge === 0, "bridge=" + bridge);
+}
+
 /* 2. 绑定 */
 const binding = SK.buildBinding(mr, 12, 200, 2);
 check("binding scale", Math.abs(binding.scale - (494 - 42) / 200) < 1e-9, "scale=" + binding.scale.toFixed(4));

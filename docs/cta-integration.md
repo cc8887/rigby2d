@@ -1,8 +1,8 @@
 # CTA 功能集成（开发分支）
 
-本分支将 `cta_skinning_demo` 已有的 17 阶段移入 Rigby2D，并提供原生角色工具和参考角色的动画烘焙。入口为 **Scripts → CTA 工具箱 / CTA Tools…**。
+本分支将 `cta_skinning_demo` 的 18 阶段移入 Rigby2D，并提供原生角色工具、参考动作烘焙与清理后的 3D 动捕导入。入口为 **Scripts → CTA 工具箱 / CTA Tools…**。
 
-上游基线为 `jaisurya-dev-art/rigby2d` 的 `develop`，commit `4644d771d66ffd783fda29cabfb4f60bb3aced74`；本地工作分支为 `codex/cta-feature-integration`。源演示基线为 `d5bfcc18bcab6c84d2afdca3c0a0d69ec65dd863`。逐文件来源及 SHA-256 见 `src/extensions/cta/vendor/source-manifest.json`。
+上游基线为 `jaisurya-dev-art/rigby2d` 的 `develop`，commit `4644d771d66ffd783fda29cabfb4f60bb3aced74`；本地工作分支为 `codex/cta-feature-integration`。源演示已同步到 `ef9c413035c9e1b01332db84e5d5d83867bb219e`，包含 S18、独立 3D 姿态清理及部位网格修复。逐文件来源及 SHA-256 见 `src/extensions/cta/vendor/source-manifest.json`。GVHMR / RGB 推理仍在外部本地环境运行，清理结果通过[3D 动捕导入](cta-mocap.md)进入原生时间轴。
 
 ## 使用
 
@@ -15,7 +15,8 @@ npm run web:dev
 
 1. **当前角色工具**：对当前项目生成双骨权重、FFD/Morph/Pin 变形、路径缓动、弹簧动画，或精简当前动画。结构编辑和烘焙都可撤销；新动画使用唯一名称。
 2. **CTA 参考角色**：创建原演示的模板骨骼与真正的加权网格，再选择动作和效果烘焙。关掉工具箱，在 Rigby 主视口、时间轴、网格工具中继续编辑；按正常流程保存 `.rigby` 或导出骨骼数据。
-3. **17 阶段实验室**：完整的原演示，包括参数、证据表、固定点、IK 目标和鼠标路径。该实验室在自己的 iframe 中运行，其参数不会直接修改当前 Rigby 项目。
+3. **3D 动捕导入**：选择清理后的世界坐标结果，映射当前角色、预览并烘焙成新的原生动画，含目标腿长的接触 IK 和有界骨盆补偿。
+4. **18 阶段实验室**：原演示包含 S18 视频动捕、参数、证据表、固定点、IK 目标和鼠标路径。该实验室在自己的 iframe 中运行，其二维路径保持独立，其参数不会直接修改当前 Rigby 项目。
 
 烘焙在指定采样时刻重现算法输出，时刻之间由 Rigby 原生线性关键帧插值。弹簧属于顺序模拟，采样率会影响结果。参考角色的单张纹理不代表独立的五官贴图或补片图层。
 
@@ -44,6 +45,7 @@ npm run web:dev
 | S15 三模式 / 七分布 / 预设 | 保留 | 选定骨骼或链条烘焙；平移 / 伸缩预设可写成原生 translate / scale |
 | S16 鼠标路径 / 36 缓动 | 保留 | 当前骨骼手绘路径 → 原生 translate 轨道；保留 overshoot |
 | S17 层序 / 补片 / 遮罩 | 保留 | 显式映射的层序和 clipping API；参考单网格不自动生成独立图层或补片资产 |
+| S18 视频动捕 | 保留原二维路径及独立 3D 导出 | 已清理世界动作通过独立导入器映射、接触 IK 与原生轨道烘焙；本地推理不打包到编辑器 |
 
 原数据表与公式重建的边界沿用源代码注释：面部几何、角度投影、弹簧积分器、图层方向解释等包含演示约定，并非经过验证的 CTA 原生引擎复刻。Spring 的 CollisionRadius 在源项目只是可视化参数，没有碰撞求解器。
 

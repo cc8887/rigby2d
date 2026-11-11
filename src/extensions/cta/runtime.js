@@ -18,9 +18,12 @@ import layersEvidence from './vendor/evidence/layers.js';
 import layers from './vendor/layers.js';
 import render from './vendor/render.js';
 import stages from './vendor/stages.js';
+import videomocap from './vendor/videomocap.js';
+import mocap3d from './vendor/mocap3d.js';
+import vmvideo from './vendor/vmvideo.js';
 
 const algorithms = [core, mesh, skin, multiangleEvidence, multiangle, facialEvidence,
-  facial, springEvidence, spring, waveEvidence, wave, layersEvidence, layers];
+  facial, springEvidence, spring, waveEvidence, wave, layersEvidence, layers, videomocap, mocap3d, vmvideo];
 
 export function createRuntime({ includeStages = false } = {}) {
   const CTA = {};

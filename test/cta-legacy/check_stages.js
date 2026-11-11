@@ -4,7 +4,7 @@ const fs = require("fs");
 const path = require("path");
 const root = require("path").resolve(__dirname, "../../public/cta-lab");
 /* 依次加载 math → skin → render → stages（模拟浏览器 script 顺序） */
-for (const f of ["js/core.js", "js/mesh.js", "js/skin.js", "js/render.js", "js/stages.js"]) {
+for (const f of ["js/core.js", "js/mesh.js", "js/skin.js", "js/videomocap.js", "js/vmvideo.js", "js/render.js", "js/stages.js"]) {
   const code = fs.readFileSync(path.join(root, f), "utf8");
   try { eval(code); } catch (e) { console.log("LOAD FAIL", f, e.message); process.exit(1); }
 }

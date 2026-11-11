@@ -46,12 +46,22 @@ for (const name of sourceFiles) {
       patched.bytes.toString('utf8') + '\n  return window.CTA;\n}\n');
     destinations.push(destination);
   }
-  if (name.startsWith('test/') && name.endsWith('.js')) {
+  if (name.startsWith('test/') && (name.endsWith('.js') || name.endsWith('.json'))) {
     const destination = `test/cta-legacy/${name.slice(5)}`;
+    if (name.endsWith('.json')) {
+      put(destination, bytes); destinations.push(destination);
+      // Original runners resolve ROOT/test/fixtures while their HTML/JS root
+      // is the isolated classic lab. Preserve that same read-only fixture path.
+      const classicFixture=`public/cta-lab/${name}`;
+      put(classicFixture, bytes); destinations.push(classicFixture); continue;
+    }
     let text = bytes.toString('utf8');
     // Only relocate imports and the static-page root. All assertions and their
     // original control flow remain intact inside a CommonJS package boundary.
     text = text.replaceAll('"../js/', '"../../public/cta-lab/js/')
+      .replaceAll("'../js/", "'../../public/cta-lab/js/")
+      .replaceAll('"../js"', '"../../public/cta-lab/js"')
+      .replaceAll("'../js'", "'../../public/cta-lab/js'")
       .replaceAll('"../scripts/', '"../../public/cta-lab/scripts/')
       .replaceAll('resolve(__dirname, "..")', 'resolve(__dirname, "../../public/cta-lab")');
     put(destination, text); destinations.push(destination);

@@ -5,6 +5,7 @@ import { Pose } from '../../core/pose.js';
 import { createRuntime } from './runtime.js';
 import * as adapter from './rigby-adapter.js';
 import { createReferenceRig, bakeReferenceMotion } from './reference-rig.js';
+import { drawMocapWorkspace } from './mocap-workspace.js';
 
 const open = new WeakMap();
 const row = (label, input) => h('label', {}, h('span', {}, label), input);
@@ -62,7 +63,7 @@ export function openCTAWorkspace(app) {
     } }, label);
   };
   const tabs = h('nav', { class: 'cta-tabs', role: 'tablist', 'aria-label': 'CTA 工具类别' });
-  const pages = { native: '当前角色工具', reference: 'CTA 参考角色', lab: '17 阶段实验室' };
+  const pages = { native: '当前角色工具', reference: 'CTA 参考角色', mocap: '3D 动捕导入', lab: '18 阶段实验室' };
   const show = (id) => {
     activePage = id;
     content.classList.toggle('cta-lab', id === 'lab');
@@ -70,9 +71,10 @@ export function openCTAWorkspace(app) {
     content.replaceChildren();
     if (id === 'lab') {
       // Static assets keep all original interactions and do not share window.CTA with the editor.
-      content.append(h('iframe', { src: `${import.meta.env.BASE_URL}cta-lab/index.html`, title: 'CTA 全部 17 阶段交互实验室' }));
-      report('完整保留 17 阶段和证据说明。切换“当前角色工具”可将支持的算法用于 Rigby 角色。');
-    } else if (id === 'reference') drawReference();
+      content.append(h('iframe', { src: `${import.meta.env.BASE_URL}cta-lab/index.html`, title: 'CTA 全部 18 阶段交互实验室' }));
+      report('完整保留 18 阶段和证据说明。S18 保持原二维视频路径；清理后的世界动作可从“3D 动捕导入”烘焙到主时间轴。');
+    } else if (id === 'mocap') drawMocapWorkspace({app,content,report,mutate});
+    else if (id === 'reference') drawReference();
     else drawNative();
   };
   for (const [id, label] of Object.entries(pages)) tabs.append(h('button', { role: 'tab', 'data-page': id, onclick: () => show(id) }, label));
@@ -210,7 +212,7 @@ export function openCTAWorkspace(app) {
       card('将参考角色带入主编辑器', '创建真正的 Rigby 骨骼和加权网格，使用原始演示的骨骼模板、网格与双骨权重。当前项目有未保存修改时，会沿用编辑器的保存保护。参考网格请保存为 .rigby 或导出 JSON。', row('网格间距', spacing), create),
       card('将管线烘焙为原生动画', '同时保存骨骼运动和变形补偿，覆盖 LBS、FFD、Morph、Pin、视位、角度联动和 IK。演示中的固定角色映射仅应用于此参考角色。', row('动作', motion), row('时长（秒）', duration),
         h('div', { class: 'cta-ref-options' }, Object.entries(toggles).map(([key, label]) => row(label, inputs[key]))), bake),
-      card('完整功能入口', '17 阶段实验室保留原来的参数面板、IK 拖拽、固定点、路径绘制和证据表。S13–S17 的查表与标定算法也可作为独立模块调用；应用于其他角色时需提供视角贴图、面部目标和图层对应关系。',
-        h('button', { onclick: () => show('lab') }, '打开 17 阶段实验室'))));
+      card('完整功能入口', '18 阶段实验室保留参数面板、视频动捕、IK 拖拽、固定点和证据表。S13–S17 的查表与标定算法也可作为独立模块调用；应用于其他角色时需提供视角贴图、面部目标和图层对应关系。',
+        h('button', { onclick: () => show('lab') }, '打开 18 阶段实验室'))));
   }
 }

@@ -63,7 +63,9 @@ test('motion reduction: threshold is inclusive; exceeding it retains the whole 3
   }
   const impulse = Array.from({ length: 61 }, (_, i) => i === 15 ? 1 : 0);
   const result = SK.reduceKeys(impulse, 0.01);
-  assert.deepEqual(result.keys, [...Array.from({ length: 46 }, (_, i) => i), 60], 'failed windows retain samples through frame 45 before the quiet tail merges');
+  // The current source's D01 guard retains the quiet-window endpoint too:
+  // earlier failed windows have keys inside the candidate merge interval.
+  assert.deepEqual(result.keys, [...Array.from({ length: 47 }, (_, i) => i), 60], 'failed windows keep their internal samples and guarded endpoint');
 });
 
 test('motion reduction: seeded curves reconstruct within the requested bound and report their actual maximum error', () => {

@@ -1,0 +1,123 @@
+{
+  "schema": "rigby-cta-mocap-validation/1",
+  "date": "2026-11-12",
+  "sourceCommit": "ef9c413035c9e1b01332db84e5d5d83867bb219e",
+  "input": {
+    "name": "rgbmocap_cleanup_20261111/after_data.json",
+    "sha256": "1ec774625c2e466405111c1c045daeeeca7461467a14600270db76c6ba3a5ff6"
+  },
+  "automatedTests": {
+    "command": "npm test",
+    "passed": 428,
+    "failed": 0
+  },
+  "build": {
+    "command": "npm run web:build",
+    "status": "passed"
+  },
+  "sourceSync": {
+    "status": "passed",
+    "sources": 41,
+    "outputs": 65
+  },
+  "browserFunctional": {
+    "status": "passed",
+    "passed": 18,
+    "errors": []
+  },
+  "browserMocap": {
+    "status": "passed",
+    "checks": [
+      "hip-relative input rejected",
+      "preview does not mutate project",
+      "seek, playback and stale-preview invalidation",
+      "native timeline contact residual and bone lengths",
+      "exact undo/redo",
+      "real .rigby download and file-chooser reopen"
+    ],
+    "reviewFrames": [
+      217,
+      660,
+      1370,
+      1384,
+      1594
+    ],
+    "motion": {
+      "name": "Mocap cleaned",
+      "duration": 56.6,
+      "bones": 15,
+      "keys": 27184,
+      "frames": 1699,
+      "contactSamples": 2428,
+      "swingSamples": 970,
+      "unreachableSamples": 2,
+      "unreachableContacts": 0,
+      "unreachableFrames": [
+        {
+          "frame": 1390,
+          "side": "R",
+          "phase": "swing",
+          "error": 0.019880173775021603
+        },
+        {
+          "frame": 1391,
+          "side": "R",
+          "phase": "swing",
+          "error": 0.030739329319885655
+        }
+      ],
+      "maxContactError": 1.0048591735576161E-13,
+      "maxSwingError": 0.030739329319881773,
+      "maxContactSlip": 7.105427357601002E-14,
+      "maxBoneLengthChange": 4.263256414560601E-14,
+      "rootHeightOffset": -23.509220460806546,
+      "maxPelvisLower": 0,
+      "swingClearanceSamples": 3,
+      "maxFootPenetration": 8.171241461241152E-14,
+      "warnings": [
+        "2 个腿部目标超出目标骨长，已保留残差与帧号；可调整角色比例或投影后重试。"
+      ]
+    },
+    "liftChecks": [
+      {
+        "frame": 217,
+        "side": 0,
+        "sourceHeight": 0.074994,
+        "actual": 14.92954479289816,
+        "expected": 14.929544792898124,
+        "error": 3.552713678800501E-14
+      },
+      {
+        "frame": 1370,
+        "side": 0,
+        "sourceHeight": 0.295042,
+        "actual": 58.26384288404127,
+        "expected": 58.26384288404118,
+        "error": 8.526512829121202E-14
+      },
+      {
+        "frame": 1384,
+        "side": 1,
+        "sourceHeight": 0.122666,
+        "actual": 24.317644928327567,
+        "expected": 24.317644928327535,
+        "error": 3.197442310920451E-14
+      },
+      {
+        "frame": 1594,
+        "side": 0,
+        "sourceHeight": 0.152077,
+        "actual": 30.10958596464054,
+        "expected": 30.109585964640562,
+        "error": 2.1316282072803006E-14
+      }
+    ],
+    "errors": []
+  },
+  "limits": [
+    "Ground/contact metrics use ankle and toe proxies, not rendered mesh or shoe collision.",
+    "Two swing targets exceed target bone reach by at most 0.031 character units; contact targets remain reachable.",
+    "Fixed orthographic projection does not fit the original video camera.",
+    "Native frame interpolation and desktop Tauri packaging are outside this browser acceptance run."
+  ]
+}

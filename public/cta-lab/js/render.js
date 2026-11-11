@@ -73,6 +73,21 @@ window.CTA = window.CTA || {};
     }
   }
 
+  /* ---------- 数据驱动曲线范围 ---------- */
+  function curveRange(samples) {
+    let min = Infinity, max = -Infinity;
+    for (const value of samples) {
+      if (!Number.isFinite(value)) continue;
+      min = Math.min(min, value); max = Math.max(max, value);
+    }
+    return min === Infinity ? { min: 0, max: 0 } : { min: min, max: max };
+  }
+  function curveY(value, range, baseline, height) {
+    const span = range.max - range.min;
+    /* Keep extrema inside the plot, and constant channels on its centreline. */
+    return baseline - height * (span > 0 ? 0.05 + 0.9 * (value - range.min) / span : 0.5);
+  }
+
   /* ---------- 三角网格 ---------- */
   function drawMesh(ctx, mr, verts, o) {
     o = o || {};
@@ -457,8 +472,8 @@ window.CTA = window.CTA || {};
     TxtColor: "rgb(33,33,33)",
     TxtMinSize: 12,
     TxtFace: "MS Sans Serif, Verdana, sans-serif",
-    Disable: "rgba(180,180,180,0.498)",      /* 127/255 */
-    DisableSel: "rgba(180,180,180,0.698)",   /* 178/255 */
+    Disable: "rgba(180,180,180,0.4980392156862745)",      /* 127/255 精确值 */
+    DisableSel: "rgba(180,180,180,0.6980392156862745)",   /* 178/255 精确值 */
     TrackBg: "#f2f4f7",
     TrackBgGroup: "#e8ecf1",
     KeyBefore: "#ff5c5c",   /* 精简前键点 */
@@ -521,11 +536,12 @@ window.CTA = window.CTA || {};
           ctx.fillRect(fx(tr.keys[k]) - 2.5, bandY + 1, 5, 6);
         }
       }
-      /* 精简后键点（绿，上层叠加对比） */
-      if (cmp && cmp.keys && cmp.keys.length) {
-        for (let k = 0; k < cmp.keys.length; k++) {
+      /* 精简后键点（绿，上层叠加对比）：每轨独立（D04），回退全局 cmp 保持兼容 */
+      const cmpTrack = tr.cmp || cmp;
+      if (cmpTrack && cmpTrack.keys && cmpTrack.keys.length) {
+        for (let k = 0; k < cmpTrack.keys.length; k++) {
           ctx.fillStyle = TL_STYLE.KeyAfter;
-          ctx.beginPath(); ctx.arc(fx(cmp.keys[k]), bandY + 4, 3.2, 0, M.TAU); ctx.fill();
+          ctx.beginPath(); ctx.arc(fx(cmpTrack.keys[k]), bandY + 4, 3.2, 0, M.TAU); ctx.fill();
         }
       }
       y += g.rowH;
@@ -574,7 +590,8 @@ window.CTA = window.CTA || {};
   NS.render = {
     W: W, H: H,
     drawBackground: drawBackground, drawMask: drawMask, drawShapesOutline: drawShapesOutline,
-    drawMesh: drawMesh, drawPoints: drawPoints, drawBones: drawBones, drawRadius: drawRadius,
+    drawMesh: drawMesh, curveRange: curveRange, curveY: curveY,
+    drawPoints: drawPoints, drawBones: drawBones, drawRadius: drawRadius,
     drawBindLinks: drawBindLinks, drawLattice: drawLattice, drawPins: drawPins,
     drawSxCurve: drawSxCurve, drawAngleBox: drawAngleBox, drawMorphMask: drawMorphMask,
     drawSpringMeter: drawSpringMeter, drawTag: drawTag,

@@ -164,7 +164,9 @@ export async function compareReferenceFrames({ cases = createDefaultFrameCases()
     if (!Number.isFinite(startTime) || startTime < 0) throw new RangeError('startTime must be finite and non-negative');
     const reference = referenceFactory ? await referenceFactory(config) : referenceRuntime;
     if (!reference?.mesh?.triangulate || !reference?.skin?.Pipeline) throw new TypeError('Reference factory must return the classic CTA namespace');
-    const triangulation = { ...meshOptions, ...config.meshOptions }, cacheKey = JSON.stringify(triangulation);
+    // Match both triangulators explicitly; authoring's new independent-sprite
+    // default must not silently change only the native side of this oracle.
+    const triangulation = { splitParts: false, maskExpand: 14, ...meshOptions, ...config.meshOptions }, cacheKey = JSON.stringify(triangulation);
     if (!sourceMeshes.has(reference.mesh)) sourceMeshes.set(reference.mesh, new Map());
     const sourceCache = sourceMeshes.get(reference.mesh);
     if (!sourceCache.has(cacheKey)) sourceCache.set(cacheKey, reference.mesh.triangulate(triangulation));

@@ -107,6 +107,17 @@ export async function runFunctionalScenarios({ page, baseURL, outputDir }) {
     for (const image of app.doc.images) {
       const canvas = app.images.get(image.name); if (!canvas) { result.push({ name: image.name, missing: true }); continue; }
       const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+      // Keep an independent preceding pixel buffer for save/reopen checks.
+      // PNG decoding into Canvas may round premultiplied translucent RGB by
+      // one byte. Alpha and fully opaque RGB must remain exactly identical.
+      globalThis.__ctaTexturePixels ??= {};
+      const previous=globalThis.__ctaTexturePixels[image.name];
+      if(previous){let rawMax=0,alphaMax=0,premulMax=0,opaqueMax=0,changed=0;
+        for(let i=0;i<pixels.length;i++){const c=i%4,at=i-c+3,d=Math.abs(pixels[i]-previous[i]);rawMax=Math.max(rawMax,d);if(d)changed++;
+          if(c===3)alphaMax=Math.max(alphaMax,d);else {premulMax=Math.max(premulMax,Math.abs(Math.round(pixels[i]*pixels[at]/255)-Math.round(previous[i]*previous[at]/255)));if(previous[at]===255)opaqueMax=Math.max(opaqueMax,d);}}
+        globalThis.__ctaTextureDifference={rawMax,alphaMax,premulMax,opaqueMax,changed};
+      }
+      globalThis.__ctaTexturePixels[image.name]=new Uint8ClampedArray(pixels);
       let hash = 2166136261, opaque = 0;
       for (let i = 0; i < pixels.length; i++) { hash = Math.imul(hash ^ pixels[i], 16777619); if (i % 4 === 3 && pixels[i]) opaque++; }
       result.push({ name: image.name, width: canvas.width, height: canvas.height, hash: (hash >>> 0).toString(16), opaque });
@@ -252,16 +263,20 @@ export async function runFunctionalScenarios({ page, baseURL, outputDir }) {
       assert.equal((await summary()).dirty, true); await close(); const chooserPromise = page.waitForEvent('filechooser');
       await page.locator('.menu-title[data-title="File"]').click(); await page.getByText(await translated('Open…'), { exact: true }).click(); const chooser = await chooserPromise; await chooser.setFiles(savedPath);
       await page.waitForFunction(expected => window.rigby.app.doc.toSnapshot() === expected && !window.rigby.app.dirty(), savedSnapshot);
-      assert.deepEqual(await texture(), savedTexture); await screenshot('04-reopened-project');
-      return { animationCount: (await summary()).names.length, texture: savedTexture, dirty: false, snapshotRestored: true };
+      const reopenedTexture=await texture(),pixelDifference=await page.evaluate(()=>globalThis.__ctaTextureDifference);
+      assert.deepEqual(reopenedTexture.map(({hash,...image})=>image),savedTexture.map(({hash,...image})=>image));
+      assert.equal(pixelDifference.alphaMax,0);assert.equal(pixelDifference.opaqueMax,0);
+      assert(pixelDifference.premulMax<=1,JSON.stringify(pixelDifference));
+      await screenshot('04-reopened-project');
+      return { animationCount: (await summary()).names.length, texture: reopenedTexture, pixelDifference, dirty: false, snapshotRestored: true };
     });
-    await check('16 all 17 laboratory stages react to actual parameter control changes', async () => {
-      await open(); await tab('17 阶段实验室'); const frame = page.frameLocator('iframe[title="CTA 全部 17 阶段交互实验室"]');
-      await frame.locator('#meshStats').filter({ hasText: 'verts=' }).waitFor(); assert.equal(await frame.locator('.stage-btn').count(), 17);
+    await check('16 all 18 laboratory stages react to actual parameter control changes', async () => {
+      await open(); await tab('18 阶段实验室'); const frame = page.frameLocator('iframe[title="CTA 全部 18 阶段交互实验室"]');
+      await frame.locator('#meshStats').filter({ hasText: 'verts=' }).waitFor(); assert.equal(await frame.locator('.stage-btn').count(), 18);
       if ((await frame.locator('#btnPlay').innerText()).includes('暂停')) await frame.locator('#btnPlay').click();
-      const parameters = [['maskExpand'], ['spacing'], ['radius'], ['bindPower'], ['ffdAmp'], ['smile'], ['angleDeg'], ['viseme', 'Ah'], ['ikRule'], ['optOn'], ['turnDeg'], ['fbHeight'], ['multiYaw'], ['faceValue'], ['springPreset', 'AngleLimit'], ['waveEase', 'TT_STEP'], ['layerHeadYaw']];
+      const parameters = [['maskExpand'], ['spacing'], ['radius'], ['bindPower'], ['ffdAmp'], ['smile'], ['angleDeg'], ['viseme', 'Ah'], ['ikRule'], ['optOn'], ['turnDeg'], ['fbHeight'], ['multiYaw'], ['faceValue'], ['springPreset', 'AngleLimit'], ['waveEase', 'TT_STEP'], ['layerHeadYaw'], ['vmocapCutoff']];
       const observations = [];
-      for (let stage = 1; stage <= 17; stage++) {
+      for (let stage = 1; stage <= 18; stage++) {
         await frame.locator(`.stage-btn[data-id="s${stage}"]`).click(); await waitRender(frame);
         const canvas = frame.locator('#cv'), before = await hashCanvas(canvas), [parameter, selected] = parameters[stage - 1], input = frame.locator(`[data-k="${parameter}"]`), previousValue = await input.inputValue();
         if (selected) await input.selectOption(selected);
@@ -275,7 +290,7 @@ export async function runFunctionalScenarios({ page, baseURL, outputDir }) {
       await screenshot('05-all-stages-laboratory'); return observations;
     });
     await check('17 laboratory Pin click, IK target dragging, path recording, pause and reset are interactive', async () => {
-      const frame = page.frameLocator('iframe[title="CTA 全部 17 阶段交互实验室"]'), canvas = frame.locator('#cv');
+      const frame = page.frameLocator('iframe[title="CTA 全部 18 阶段交互实验室"]'), canvas = frame.locator('#cv');
       const coordinates = async (x, y) => { const box = await canvas.boundingBox(); return { x: box.x + x * box.width / 960, y: box.y + y * box.height / 640 }; };
       await frame.locator('.stage-btn[data-id="s4"]').click(); await waitRender(frame);
       const pinRedPixels = () => canvas.evaluate(canvas => {

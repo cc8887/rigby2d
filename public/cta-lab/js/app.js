@@ -7,7 +7,7 @@ window.CTA = window.CTA || {};
   const M = NS.math;
   const R = NS.render;
 
-  /* ---------------- 默认参数（= ini 真实值） ---------------- */
+  /* ---------------- 默认参数（安装字面值 + 演示重建值混合，逐参数见 stages.js ini 栏） ---------------- */
   const DEF = {
     spacing: 14, maskExpand: 14, curveTol: 0.7, densifyHand: 1, densifyFace: 1,
     radius: 12, bindPower: 2, motion: "idle",
@@ -25,6 +25,11 @@ window.CTA = window.CTA || {};
     springMode: "1", springCurve: "0", springPreset: "Default", springTarget: 30,
     waveEase: "TT_LINEAR", waveVariant: "custom", waveFirst: "TT_LINEAR", waveSecond: "TT_LINEAR", waveThird: "TT_LINEAR", waveForth: "TT_LINEAR", pathReverse: 0,
     layerPair: "269090816_268632064", layerView: "base", layerParentYaw: 0, layerChildYaw: 0, layerPitch: 0, layerRoll: 0, layerHeadYaw: 0, layerHeadPitch: 0,
+    vmocapMirror: 0,
+    vmocapSwap: 0,
+    vmocapCutoff: 1,
+    vmocapBeta: 0.007,
+    vmocapLM: 1,
     speed: 1
   };
   const P = Object.assign({}, DEF);
@@ -111,6 +116,10 @@ window.CTA = window.CTA || {};
     evidenceEl.innerHTML = c.evidence.map(function (s) { return '<div class="chip">' + s + "</div>"; }).join("");
     buildParams(c.params);
     updateLegend();
+    /* S18 视频导入 UI：仅 s18 显示（classList.toggle 假 DOM 安全） */
+    if (btnImport) btnImport.classList.toggle("hidden", stageId !== "s18");
+    if (btnExport3d) btnExport3d.classList.toggle("hidden", stageId !== "s18");
+    if (stageId !== "s18" && vmStatusEl) vmStatus(null);
     meshDirty = true; /* 触发重建保证 morphs/lattice 同步 */
   }
   function updateLegend() {
@@ -138,9 +147,11 @@ window.CTA = window.CTA || {};
   /* ---------------- 重建 ---------------- */
   function rebuildIfNeeded() {
     if (meshDirty) {
+      const partMesh = stageId === "s9" || stageId === "s18";
       pipe.setMesh(NS.mesh.triangulate({
-        spacing: P.spacing, maskExpand: P.maskExpand, curveTol: P.curveTol,
-        densifyHand: !!P.densifyHand, densifyFace: !!P.densifyFace, seed: 20261103
+        spacing: P.spacing, maskExpand: partMesh ? 0 : P.maskExpand, curveTol: P.curveTol,
+        densifyHand: !!P.densifyHand, densifyFace: !!P.densifyFace, seed: 20261103,
+        splitParts: partMesh
       }));
       meshDirty = false; bindingDirty = true;
       meshStatsEl.textContent = "verts=" + pipe.mesh.stats.verts + " tris=" + pipe.mesh.stats.tris + " (" + pipe.mesh.stats.ms + "ms)";
@@ -203,6 +214,84 @@ window.CTA = window.CTA || {};
     requestAnimationFrame(frame);
   }
 
+  /* ---------------- 视频导入（S18：仅在 s18 阶段显示） ---------------- */
+  const fileInput = document.createElement("input");
+  fileInput.type = "file";
+  fileInput.id = "vmFileInput";
+  fileInput.className = "hidden";
+  fileInput.accept = "video/*,.mp4,.webm,.mov";
+  const transportEl = document.getElementById("transport");
+  if (transportEl) transportEl.appendChild(fileInput);
+  const btnImport = document.createElement("button");
+  btnImport.id = "btnImportVideo";
+  btnImport.className = "tbtn hidden";
+  btnImport.textContent = "⬆ 导入视频";
+  transportEl.appendChild(btnImport);
+  const btnExport3d = document.createElement("button");
+  btnExport3d.id = "btnExport3d";
+  btnExport3d.className = "tbtn hidden";
+  btnExport3d.textContent = "⬇ 3D 清理数据";
+  btnExport3d.disabled = true;
+  transportEl.appendChild(btnExport3d);
+  const vmStatusEl = document.createElement("span");
+  vmStatusEl.id = "vmStatus";
+  vmStatusEl.className = "vmstatus hidden";
+  transportEl.appendChild(vmStatusEl);
+  let vmSession = null;              /* 惰性创建：非 s18 路径零开销 */
+  function readyVideoText(s) {
+    let label = "视频动作就绪 " + (s.frameCount || 0) + "f" + (s.delegate ? " · " + s.delegate : "");
+    if (s.motion3d && s.motion3d.summary) label += " · 3D 姿态已清理（髋部相对坐标）";
+    else if (s.motion3d && s.motion3d.status === "error") label += " · 3D 清理失败";
+    return label;
+  }
+  btnExport3d.onclick = function () {
+    const data = vmSession && vmSession.export3D();
+    if (!data) return;
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data)], { type:"application/json" }));
+    const a = document.createElement("a");a.href=url;
+    a.download=(data.source || "mocap").replace(/\.[^.]+$/, "")+".cleaned3d.json";
+    try { a.click(); } finally { setTimeout(function () { URL.revokeObjectURL(url); }, 1000); }
+  };
+  function vmStatus(text) {
+    if (!vmStatusEl) return;
+    if (text) { vmStatusEl.textContent = text; vmStatusEl.classList.toggle("hidden", false); }
+    else vmStatusEl.classList.toggle("hidden", true);
+  }
+  btnImport.onclick = function () {
+    if (typeof fileInput.click === "function") fileInput.click();
+  };
+  fileInput.onchange = function () {
+    const f = fileInput.files && fileInput.files[0];
+    fileInput.value = "";            /* 允许连续导入同名文件 */
+    if (!f) return;
+    if (!NS.vmvideo || typeof NS.vmvideo.createSession !== "function") {
+      vmStatus("vmvideo.js 未加载"); return;
+    }
+    if (!vmSession || vmSession.isDisposed()) {
+      vmSession = NS.vmvideo.createSession({
+        onUpdate: function (s) {
+          btnExport3d.disabled = !(s.motion3d && s.motion3d.frames);
+          const map = {
+            loading: "载入中…", decoding: "逐帧检测 " + Math.round((s.progress || 0) * 100) + "% (" + (s.delegate || "初始化…") + ")",
+            baking: "烘焙与清理动作…", done: readyVideoText(s),
+            error: "失败: " + (s.error || ""), cancelled: "已取消"
+          };
+          vmStatus(map[s.phase] || "");
+        }
+      });
+      pipe.vmSession = vmSession;    /* renderStage18 经 pipe 读取会话 clip */
+    }
+    vmStatus("载入中…");
+    vmSession.openFile(f, {
+      mirrorX: !!P.vmocapMirror, swapLR: !!P.vmocapSwap,
+      minCutoff: P.vmocapCutoff == null ? 1 : P.vmocapCutoff,
+      beta: P.vmocapBeta == null ? 0.007 : P.vmocapBeta
+    }).then(function (clip) {
+      const state = vmSession.getState();
+      if (clip && state.phase === "done" && state.clip === clip) vmStatus(readyVideoText(state));
+    }).catch(function () { /* onUpdate 已显示错误 */ });
+  };
+
   /* ---------------- 播放控制 ---------------- */
   const btnPlay = document.getElementById("btnPlay");
   btnPlay.onclick = function () {
@@ -213,9 +302,45 @@ window.CTA = window.CTA || {};
     t = 0; meshDirty = true; pipe.pins.clear(); pipe.springs.reset();
     pipe.multiDemo = pipe.springDemo = pipe.waveDemo = null;
     NS.stages.WAVE_STATE.driver = null; NS.stages.WAVE_STATE.drag = false;
+    /* S18：释放进行中的视频采集（已完成 clip 保留供回放） */
+    if (vmSession && typeof vmSession.cancel === "function") {
+      try { vmSession.cancel(); } catch (_) {}
+    }
   };
 
-  /* ---------------- 启动 ---------------- */
-  setStage("s4");
+  /* ---------------- 启动 ----------------
+   * URL 参数（E2E/浏览器自动化）：?stage=<id>&video=<同源视频路径>
+   * OS 文件选择对话框无法被浏览器自动化操作：fetch 同源视频构造 File，
+   * 经 DataTransfer 赋给 fileInput 后派发 change，复用 onchange 同一入口；
+   * 不带参数时行为与原版完全一致。 */
+  let initialStage = "s4";
+  let autoVideo = null;
+  if (typeof window !== "undefined" && window.location && typeof window.location.search === "string") {
+    try {
+      const q = new URLSearchParams(window.location.search);
+      const s = q.get("stage");
+      if (s && stageList.some(function (x) { return x.id === s; })) initialStage = s;
+      autoVideo = q.get("video");
+    } catch (_) { autoVideo = null; }
+  }
+  setStage(initialStage);
   requestAnimationFrame(frame);
+  if (autoVideo) {
+    Promise.resolve().then(function () {
+      return fetch(autoVideo).then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status + " fetching " + autoVideo);
+        return r.blob();
+      });
+    }).then(function (blob) {
+      const name = decodeURIComponent(autoVideo.split("/").pop() || "video.mp4");
+      const f = new File([blob], name, { type: blob.type || "video/mp4" });
+      const dt = new DataTransfer();
+      dt.items.add(f);
+      fileInput.files = dt.files;                    /* 赋值 FileList（Chromium 支持） */
+      fileInput.dispatchEvent(new Event("change"));  /* 与手动选择走同一处理链 */
+    }).catch(function (e) {
+      if (typeof console !== "undefined" && console.error) console.error("[vm-e2e] auto import failed:", e);
+      vmStatus("自动导入失败: " + (e && e.message ? e.message : String(e)));
+    });
+  }
 })(window.CTA);

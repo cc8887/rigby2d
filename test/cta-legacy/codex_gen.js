@@ -6,7 +6,8 @@
  * S9 hand IK/strength; S10 key reduction/timeline samples; S11 all 41 sprite
  * V/H tables and exclusive layers; S12 FreeBone/retargeting; 12-stage samples.
  * Expected values follow the task's authoritative constants, including
- * C45 ~= 0.7071, rather than conflicting expectations in older smoke tests.
+ * C45 = 0.5 (DefaultAngleMappingTable.ini literal), rather than conflicting
+ * expectations in older smoke tests.
  * SUSPECT comments identify product/requirement disagreements; keep failures.
  * Run: node test/codex_gen.js
  */

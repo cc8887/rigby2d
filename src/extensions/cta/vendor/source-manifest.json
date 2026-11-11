@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "sourceName": "cta_skinning_demo",
-  "sourceCommit": "d5bfcc18bcab6c84d2afdca3c0a0d69ec65dd863",
+  "sourceCommit": "ef9c413035c9e1b01332db84e5d5d83867bb219e",
   "sourceReadMode": "git-blob",
   "generator": "scripts/sync-cta.mjs",
   "sourcePatches": {
@@ -11,24 +11,24 @@
   },
   "sources": {
     "css/style.css": {
-      "sha256": "bde293fba86158bc6c033f8ef0d5f99147b18d1d229b0f448a8600f616b85f95",
-      "importedSha256": "bde293fba86158bc6c033f8ef0d5f99147b18d1d229b0f448a8600f616b85f95",
+      "sha256": "66db4418eed4c5c0128b669139d126376bca4a5f164dfe48e088e92beb2a7aa0",
+      "importedSha256": "66db4418eed4c5c0128b669139d126376bca4a5f164dfe48e088e92beb2a7aa0",
       "patches": [],
       "destinations": [
         "public/cta-lab/css/style.css"
       ]
     },
     "index.html": {
-      "sha256": "dfe9c429f520661490943863edd9b671d210260c89e67b3074ef058eac49cd63",
-      "importedSha256": "dfe9c429f520661490943863edd9b671d210260c89e67b3074ef058eac49cd63",
+      "sha256": "454a6e104a37302b18bbb046de53d2304bb93338e6603c1c57c03f58eee2aea0",
+      "importedSha256": "454a6e104a37302b18bbb046de53d2304bb93338e6603c1c57c03f58eee2aea0",
       "patches": [],
       "destinations": [
         "public/cta-lab/index.html"
       ]
     },
     "js/app.js": {
-      "sha256": "6f427d14a0f849ea6802f6ff80fae1deac512f6d5c7cf3a31e68a3d56325f9e5",
-      "importedSha256": "6f427d14a0f849ea6802f6ff80fae1deac512f6d5c7cf3a31e68a3d56325f9e5",
+      "sha256": "b52eb75c7a3a282b34a393846235a0e4634244fff5955f275bd7cc4f00d4ecdf",
+      "importedSha256": "b52eb75c7a3a282b34a393846235a0e4634244fff5955f275bd7cc4f00d4ecdf",
       "patches": [],
       "destinations": [
         "public/cta-lab/js/app.js"
@@ -44,8 +44,8 @@
       ]
     },
     "js/evidence/facial.js": {
-      "sha256": "48420e4b60394c95793ee02c8c2f3f406d757978705d06908d79b6053eb152eb",
-      "importedSha256": "48420e4b60394c95793ee02c8c2f3f406d757978705d06908d79b6053eb152eb",
+      "sha256": "dfa8c5d7ad34198e684201ce8b61f67927a481f4a3cfe7a1e83a8c84c8e1a65e",
+      "importedSha256": "dfa8c5d7ad34198e684201ce8b61f67927a481f4a3cfe7a1e83a8c84c8e1a65e",
       "patches": [],
       "destinations": [
         "public/cta-lab/js/evidence/facial.js",
@@ -89,8 +89,8 @@
       ]
     },
     "js/facial.js": {
-      "sha256": "89e4204c2ca0c3dd1790b5c4ea491ab1572d0f965e69bb0c29ca1654fee88f2b",
-      "importedSha256": "89e4204c2ca0c3dd1790b5c4ea491ab1572d0f965e69bb0c29ca1654fee88f2b",
+      "sha256": "5d5819d39fa6ee52f84db1e15e7ac4e7dd8b093a010f1887ac53c785ca741003",
+      "importedSha256": "5d5819d39fa6ee52f84db1e15e7ac4e7dd8b093a010f1887ac53c785ca741003",
       "patches": [],
       "destinations": [
         "public/cta-lab/js/facial.js",
@@ -107,12 +107,21 @@
       ]
     },
     "js/mesh.js": {
-      "sha256": "7629891123efb26f4cf6a06bd89e1e185f0a7dce91227a0dad2d04c3e2e754a3",
-      "importedSha256": "7629891123efb26f4cf6a06bd89e1e185f0a7dce91227a0dad2d04c3e2e754a3",
+      "sha256": "4dbb712a46cd51154afe9df58be089e6bc148c5416b836b01c54a55f3533647f",
+      "importedSha256": "4dbb712a46cd51154afe9df58be089e6bc148c5416b836b01c54a55f3533647f",
       "patches": [],
       "destinations": [
         "public/cta-lab/js/mesh.js",
         "src/extensions/cta/vendor/mesh.js"
+      ]
+    },
+    "js/mocap3d.js": {
+      "sha256": "7290ad5d7c89f3e6d8630cbd165284a4812d4b80e76897df687013db036d102a",
+      "importedSha256": "7290ad5d7c89f3e6d8630cbd165284a4812d4b80e76897df687013db036d102a",
+      "patches": [],
+      "destinations": [
+        "public/cta-lab/js/mocap3d.js",
+        "src/extensions/cta/vendor/mocap3d.js"
       ]
     },
     "js/multiangle.js": {
@@ -130,8 +139,8 @@
       ]
     },
     "js/render.js": {
-      "sha256": "5e642c4dd7a1e63bac5194dd6595e2570a69284904692da0ea698318958c4a8e",
-      "importedSha256": "5e642c4dd7a1e63bac5194dd6595e2570a69284904692da0ea698318958c4a8e",
+      "sha256": "ff400857a99b0a64356031968c473731920a16e37d998e2db09fc7510afbbcca",
+      "importedSha256": "ff400857a99b0a64356031968c473731920a16e37d998e2db09fc7510afbbcca",
       "patches": [],
       "destinations": [
         "public/cta-lab/js/render.js",
@@ -139,8 +148,8 @@
       ]
     },
     "js/skin.js": {
-      "sha256": "ede78f446027d3097bb676557a6db1b11b2848c72569185227e9e884c8819bf0",
-      "importedSha256": "3969dceff6a6f878d4c69dac064b73dc8f0819254a6646a512760badd85c76bb",
+      "sha256": "e19982b4b39337eb5b47be2e599323aa6ad980857d986dc899ea9076056fd046",
+      "importedSha256": "db039858ff994f488bc4a0b2a125e022d2d0ed8fdcee1f1980f6ffce91a55098",
       "patches": [
         "ffd-closed-boundary",
         "ik-scale-independent-reach",
@@ -166,12 +175,30 @@
       ]
     },
     "js/stages.js": {
-      "sha256": "c96f9b0eda32b0db36134c62c8035d9c0b4475cc4ec51e602796725e4ffee1e3",
-      "importedSha256": "c96f9b0eda32b0db36134c62c8035d9c0b4475cc4ec51e602796725e4ffee1e3",
+      "sha256": "204883fa206b4667d93a97eab1f5bbdd0b53f7b9f7e28554f468b00c5d5b9203",
+      "importedSha256": "204883fa206b4667d93a97eab1f5bbdd0b53f7b9f7e28554f468b00c5d5b9203",
       "patches": [],
       "destinations": [
         "public/cta-lab/js/stages.js",
         "src/extensions/cta/vendor/stages.js"
+      ]
+    },
+    "js/videomocap.js": {
+      "sha256": "6c9e7985f54f190fe4383ccbc22511aa17cb246667fc1f50eca0dd21d2367391",
+      "importedSha256": "6c9e7985f54f190fe4383ccbc22511aa17cb246667fc1f50eca0dd21d2367391",
+      "patches": [],
+      "destinations": [
+        "public/cta-lab/js/videomocap.js",
+        "src/extensions/cta/vendor/videomocap.js"
+      ]
+    },
+    "js/vmvideo.js": {
+      "sha256": "a0f45ae8bb5addcf344e9668ffca17105ef42c6a7d45b8b7a028324b0d8b42fc",
+      "importedSha256": "a0f45ae8bb5addcf344e9668ffca17105ef42c6a7d45b8b7a028324b0d8b42fc",
+      "patches": [],
+      "destinations": [
+        "public/cta-lab/js/vmvideo.js",
+        "src/extensions/cta/vendor/vmvideo.js"
       ]
     },
     "js/wave.js": {
@@ -188,48 +215,107 @@
       ]
     },
     "scripts/capture_evidence.js": {
-      "sha256": "aaf8ad7abb7ab7af5070d9f6659a803668ba046077181bb72ae9ccf257062ea5",
-      "importedSha256": "aaf8ad7abb7ab7af5070d9f6659a803668ba046077181bb72ae9ccf257062ea5",
+      "sha256": "5ce0423b63ac02d8a0a7d4fe9fcfa942213703ba2d858c41069003d2e6dcbe6c",
+      "importedSha256": "5ce0423b63ac02d8a0a7d4fe9fcfa942213703ba2d858c41069003d2e6dcbe6c",
       "patches": [],
       "destinations": [
         "public/cta-lab/scripts/capture_evidence.js"
       ]
     },
     "test/check_stages.js": {
-      "sha256": "d9ed7b2c2b6d38efc14f8f9a40b91d7b28d772ff56a8f7d58d8871646939665b",
-      "importedSha256": "d9ed7b2c2b6d38efc14f8f9a40b91d7b28d772ff56a8f7d58d8871646939665b",
+      "sha256": "1e9aaaaae7817e4f5cc81a24b1127365fbacf86a039e7d2ea0323e4fb823fa3b",
+      "importedSha256": "1e9aaaaae7817e4f5cc81a24b1127365fbacf86a039e7d2ea0323e4fb823fa3b",
       "patches": [],
       "destinations": [
         "test/cta-legacy/check_stages.js"
       ]
     },
     "test/codex_gap_tests.js": {
-      "sha256": "37ba310cc4aa25b5c9bd2118d57a5702f2767c51bee904b4db0c565f961f9c21",
-      "importedSha256": "37ba310cc4aa25b5c9bd2118d57a5702f2767c51bee904b4db0c565f961f9c21",
+      "sha256": "1a9daad40a486202d66a9863091eb7b00845def7515d02a1a3e7377c522ab894",
+      "importedSha256": "1a9daad40a486202d66a9863091eb7b00845def7515d02a1a3e7377c522ab894",
       "patches": [],
       "destinations": [
         "test/cta-legacy/codex_gap_tests.js"
       ]
     },
     "test/codex_gen.js": {
-      "sha256": "9acfeb96144bd4b529173674ce31eb2051f9e3bd7d2c407c9abda7baa1fe1fe6",
-      "importedSha256": "9acfeb96144bd4b529173674ce31eb2051f9e3bd7d2c407c9abda7baa1fe1fe6",
+      "sha256": "96991d3a72d27fc4d85223b76ba0200de274b3ee966633ccc1a415d09b979222",
+      "importedSha256": "96991d3a72d27fc4d85223b76ba0200de274b3ee966633ccc1a415d09b979222",
       "patches": [],
       "destinations": [
         "test/cta-legacy/codex_gen.js"
       ]
     },
+    "test/fixtures/s18_e2e_regression.json": {
+      "sha256": "67ef07664e111151315899b08f5f015eecbca6b02a8fa387091650d69a804606",
+      "importedSha256": "67ef07664e111151315899b08f5f015eecbca6b02a8fa387091650d69a804606",
+      "patches": [],
+      "destinations": [
+        "test/cta-legacy/fixtures/s18_e2e_regression.json",
+        "public/cta-lab/test/fixtures/s18_e2e_regression.json"
+      ]
+    },
+    "test/fixtures/s18_landmarks_v1.json": {
+      "sha256": "04ea2fec1955f4a61ec6f592c59d82ed625eabc506c70bf8ce754b8d8a7460a9",
+      "importedSha256": "04ea2fec1955f4a61ec6f592c59d82ed625eabc506c70bf8ce754b8d8a7460a9",
+      "patches": [],
+      "destinations": [
+        "test/cta-legacy/fixtures/s18_landmarks_v1.json",
+        "public/cta-lab/test/fixtures/s18_landmarks_v1.json"
+      ]
+    },
+    "test/fixtures/s18_oneEuro_expected_v1.json": {
+      "sha256": "d4642ad241c37a98fbf390060a536609c771eba90c9f7385a665e4b7fa3f22e2",
+      "importedSha256": "d4642ad241c37a98fbf390060a536609c771eba90c9f7385a665e4b7fa3f22e2",
+      "patches": [],
+      "destinations": [
+        "test/cta-legacy/fixtures/s18_oneEuro_expected_v1.json",
+        "public/cta-lab/test/fixtures/s18_oneEuro_expected_v1.json"
+      ]
+    },
+    "test/helpers/mocap3d_fixture.js": {
+      "sha256": "8112cbb0fa34dfab6a85f67591017a6249d7eb15d60c5b69a4c01b3ae086265d",
+      "importedSha256": "8112cbb0fa34dfab6a85f67591017a6249d7eb15d60c5b69a4c01b3ae086265d",
+      "patches": [],
+      "destinations": [
+        "test/cta-legacy/helpers/mocap3d_fixture.js"
+      ]
+    },
+    "test/mocap3d_cleanup.js": {
+      "sha256": "2d721c6065234343084e647799d985abce0821db148e3ed7ffee65eb0a9394c6",
+      "importedSha256": "2d721c6065234343084e647799d985abce0821db148e3ed7ffee65eb0a9394c6",
+      "patches": [],
+      "destinations": [
+        "test/cta-legacy/mocap3d_cleanup.js"
+      ]
+    },
+    "test/s18_e2e.js": {
+      "sha256": "967bc4bd3e85bbdb19b11527f28a570fa6e503d975261bf38e3a331ba8bf5b71",
+      "importedSha256": "967bc4bd3e85bbdb19b11527f28a570fa6e503d975261bf38e3a331ba8bf5b71",
+      "patches": [],
+      "destinations": [
+        "test/cta-legacy/s18_e2e.js"
+      ]
+    },
+    "test/s18_regressions.js": {
+      "sha256": "97d96292be0cecefaafee409600754d5635e75969eb96b2e4ff0ad3fa2ed70f3",
+      "importedSha256": "97d96292be0cecefaafee409600754d5635e75969eb96b2e4ff0ad3fa2ed70f3",
+      "patches": [],
+      "destinations": [
+        "test/cta-legacy/s18_regressions.js"
+      ]
+    },
     "test/smoke.js": {
-      "sha256": "cb4fc4e21337f6bb661a8a679d5d2f336c43db54af7e346fdc8dc64f106699ab",
-      "importedSha256": "cb4fc4e21337f6bb661a8a679d5d2f336c43db54af7e346fdc8dc64f106699ab",
+      "sha256": "d2f9059bfb6223fcf2a93b24fdb643b85c81db660dc4e97b1d0e1e46e67bc2ad",
+      "importedSha256": "d2f9059bfb6223fcf2a93b24fdb643b85c81db660dc4e97b1d0e1e46e67bc2ad",
       "patches": [],
       "destinations": [
         "test/cta-legacy/smoke.js"
       ]
     },
     "test/static_app_harness.js": {
-      "sha256": "2e44377e9ffc48fa18b99b6716a9478dbd33c80a9a5e8b6aa8ee2bc3372090d1",
-      "importedSha256": "2e44377e9ffc48fa18b99b6716a9478dbd33c80a9a5e8b6aa8ee2bc3372090d1",
+      "sha256": "c16cc7f7a5a49e64ea3668e784fb801e1adae0f3c13f8c3a3ea67da77abf85a6",
+      "importedSha256": "c16cc7f7a5a49e64ea3668e784fb801e1adae0f3c13f8c3a3ea67da77abf85a6",
       "patches": [],
       "destinations": [
         "test/cta-legacy/static_app_harness.js"
@@ -242,50 +328,120 @@
       "destinations": [
         "test/cta-legacy/verify_s11.js"
       ]
+    },
+    "test/videomocap_core.js": {
+      "sha256": "a214106df326179e423cfc5e474f3a191f00e9d1e3e4909d2be0a9e619029176",
+      "importedSha256": "a214106df326179e423cfc5e474f3a191f00e9d1e3e4909d2be0a9e619029176",
+      "patches": [],
+      "destinations": [
+        "test/cta-legacy/videomocap_core.js"
+      ]
+    },
+    "test/videomocap_filter.js": {
+      "sha256": "f8646deceedb8bf2c281c5018f3e8813f12818776b645de6f1ed78e9f7a4f5f7",
+      "importedSha256": "f8646deceedb8bf2c281c5018f3e8813f12818776b645de6f1ed78e9f7a4f5f7",
+      "patches": [],
+      "destinations": [
+        "test/cta-legacy/videomocap_filter.js"
+      ]
+    },
+    "test/videomocap_integration.js": {
+      "sha256": "bd0b3239a80dda0cdf63b8b945b37493d702cb5f2aab1fcae474b4902fbb5c72",
+      "importedSha256": "bd0b3239a80dda0cdf63b8b945b37493d702cb5f2aab1fcae474b4902fbb5c72",
+      "patches": [],
+      "destinations": [
+        "test/cta-legacy/videomocap_integration.js"
+      ]
+    },
+    "test/videomocap_motion.js": {
+      "sha256": "79959bb9f2ed859a1dc2de1450bc7d9e6b3d662746d8055569e3d6e4a59dcaea",
+      "importedSha256": "79959bb9f2ed859a1dc2de1450bc7d9e6b3d662746d8055569e3d6e4a59dcaea",
+      "patches": [],
+      "destinations": [
+        "test/cta-legacy/videomocap_motion.js"
+      ]
+    },
+    "test/videomocap_temporal.js": {
+      "sha256": "cbbb2685a73f864a1109e1ed7b74371759b9089cf4ff70401b52921248085b80",
+      "importedSha256": "cbbb2685a73f864a1109e1ed7b74371759b9089cf4ff70401b52921248085b80",
+      "patches": [],
+      "destinations": [
+        "test/cta-legacy/videomocap_temporal.js"
+      ]
+    },
+    "test/vmvideo_session.js": {
+      "sha256": "937d69c94f10ce3c21d5802282b32bb37e0d1fdf4090064e95823ef1f8a91a85",
+      "importedSha256": "937d69c94f10ce3c21d5802282b32bb37e0d1fdf4090064e95823ef1f8a91a85",
+      "patches": [],
+      "destinations": [
+        "test/cta-legacy/vmvideo_session.js"
+      ]
     }
   },
   "outputs": {
-    "public/cta-lab/css/style.css": "bde293fba86158bc6c033f8ef0d5f99147b18d1d229b0f448a8600f616b85f95",
-    "public/cta-lab/index.html": "dfe9c429f520661490943863edd9b671d210260c89e67b3074ef058eac49cd63",
-    "public/cta-lab/js/app.js": "6f427d14a0f849ea6802f6ff80fae1deac512f6d5c7cf3a31e68a3d56325f9e5",
+    "public/cta-lab/css/style.css": "66db4418eed4c5c0128b669139d126376bca4a5f164dfe48e088e92beb2a7aa0",
+    "public/cta-lab/index.html": "454a6e104a37302b18bbb046de53d2304bb93338e6603c1c57c03f58eee2aea0",
+    "public/cta-lab/js/app.js": "b52eb75c7a3a282b34a393846235a0e4634244fff5955f275bd7cc4f00d4ecdf",
     "public/cta-lab/js/core.js": "0c70adc3be6bd8fe3b932ad0711481462bac4341677040aa8de426dda097b86b",
-    "public/cta-lab/js/evidence/facial.js": "48420e4b60394c95793ee02c8c2f3f406d757978705d06908d79b6053eb152eb",
+    "public/cta-lab/js/evidence/facial.js": "dfa8c5d7ad34198e684201ce8b61f67927a481f4a3cfe7a1e83a8c84c8e1a65e",
     "public/cta-lab/js/evidence/layers.js": "acca36bd21cacca4f6981d06a3f86774a9b4e9c9cb42834d8089ab950101e762",
     "public/cta-lab/js/evidence/multiangle.js": "c91f03c91b2d7562a3496098c8d6e86e5b82ffcbbdefee064e3222028f2e2fac",
     "public/cta-lab/js/evidence/spring.js": "a856b3fcd1c65dc67c152e7c925e19052b80af422b5040353dea11452f1c88c0",
     "public/cta-lab/js/evidence/wave.js": "ec1e083b798a498f27165c5605f77fbb2cc1a214a6ce5fc9235a6a8d6e503408",
-    "public/cta-lab/js/facial.js": "89e4204c2ca0c3dd1790b5c4ea491ab1572d0f965e69bb0c29ca1654fee88f2b",
+    "public/cta-lab/js/facial.js": "5d5819d39fa6ee52f84db1e15e7ac4e7dd8b093a010f1887ac53c785ca741003",
     "public/cta-lab/js/layers.js": "d92cc2520d421d132e720c7862eb6529f250ef7a3fb2e4a248db00dfe52face6",
-    "public/cta-lab/js/mesh.js": "7629891123efb26f4cf6a06bd89e1e185f0a7dce91227a0dad2d04c3e2e754a3",
+    "public/cta-lab/js/mesh.js": "4dbb712a46cd51154afe9df58be089e6bc148c5416b836b01c54a55f3533647f",
+    "public/cta-lab/js/mocap3d.js": "7290ad5d7c89f3e6d8630cbd165284a4812d4b80e76897df687013db036d102a",
     "public/cta-lab/js/multiangle.js": "2860a08411ea844ea91eb68b61a7bf8edfce8447c611655bbafb6657f962cf0a",
-    "public/cta-lab/js/render.js": "5e642c4dd7a1e63bac5194dd6595e2570a69284904692da0ea698318958c4a8e",
-    "public/cta-lab/js/skin.js": "3969dceff6a6f878d4c69dac064b73dc8f0819254a6646a512760badd85c76bb",
+    "public/cta-lab/js/render.js": "ff400857a99b0a64356031968c473731920a16e37d998e2db09fc7510afbbcca",
+    "public/cta-lab/js/skin.js": "db039858ff994f488bc4a0b2a125e022d2d0ed8fdcee1f1980f6ffce91a55098",
     "public/cta-lab/js/spring.js": "a3fd45e5390aca3c74c8fcb0515a385d56fe4c9e601d36ff71d50f4dc081201f",
-    "public/cta-lab/js/stages.js": "c96f9b0eda32b0db36134c62c8035d9c0b4475cc4ec51e602796725e4ffee1e3",
+    "public/cta-lab/js/stages.js": "204883fa206b4667d93a97eab1f5bbdd0b53f7b9f7e28554f468b00c5d5b9203",
+    "public/cta-lab/js/videomocap.js": "6c9e7985f54f190fe4383ccbc22511aa17cb246667fc1f50eca0dd21d2367391",
+    "public/cta-lab/js/vmvideo.js": "a0f45ae8bb5addcf344e9668ffca17105ef42c6a7d45b8b7a028324b0d8b42fc",
     "public/cta-lab/js/wave.js": "02b16c0a0f99184f0221af5cc744b7fe5fd6d9f46239bc6851c76e47a078b111",
     "public/cta-lab/package.json": "a51bff776fdd53226e2e67d8f654d17dadfe3decc8bf8bf869cba3aff9813826",
-    "public/cta-lab/scripts/capture_evidence.js": "aaf8ad7abb7ab7af5070d9f6659a803668ba046077181bb72ae9ccf257062ea5",
+    "public/cta-lab/scripts/capture_evidence.js": "5ce0423b63ac02d8a0a7d4fe9fcfa942213703ba2d858c41069003d2e6dcbe6c",
+    "public/cta-lab/test/fixtures/s18_e2e_regression.json": "67ef07664e111151315899b08f5f015eecbca6b02a8fa387091650d69a804606",
+    "public/cta-lab/test/fixtures/s18_landmarks_v1.json": "04ea2fec1955f4a61ec6f592c59d82ed625eabc506c70bf8ce754b8d8a7460a9",
+    "public/cta-lab/test/fixtures/s18_oneEuro_expected_v1.json": "d4642ad241c37a98fbf390060a536609c771eba90c9f7385a665e4b7fa3f22e2",
     "src/extensions/cta/vendor/core.js": "c11cbf91e532962dfae1e63a6fcc2c5164d5ce35d57ace5419433a718c2159ef",
-    "src/extensions/cta/vendor/evidence/facial.js": "382854273c8c22558742b00d89c039681f5d34c1dfa2eb3736c499c4b31ffddc",
+    "src/extensions/cta/vendor/evidence/facial.js": "fb8066aca53146d744a83dc3bc659b147f3268c8bcca540c1a0abb74630a0dd2",
     "src/extensions/cta/vendor/evidence/layers.js": "c658c5793b532de195176451c47d9f4cefedc291a9e500b066bd7b0441f9faeb",
     "src/extensions/cta/vendor/evidence/multiangle.js": "90b6e535df3ebdbe33a39a325713fcc7d04e94b017a0091bfde8b7b46c253f79",
     "src/extensions/cta/vendor/evidence/spring.js": "a97297de678af9ec80bbeff3589924e7f79b2458a9962c0e4ea302c782535320",
     "src/extensions/cta/vendor/evidence/wave.js": "0ab229891734aff15c40605ec1b6b7966ef2b559c0d4e9343ea9374559dade8f",
-    "src/extensions/cta/vendor/facial.js": "1864e8006f57bc9c57096fa24b7315bd31fae0791191b6fdeb4a54930c8be8c5",
+    "src/extensions/cta/vendor/facial.js": "9247824ff6d5961945d228d5cfad39f51f9c97c4772589aa103e22ee78cd771c",
     "src/extensions/cta/vendor/layers.js": "172e0c71af983541c81459595498cafac6dcad3a2d20acaab4bdbbe45bb10d95",
-    "src/extensions/cta/vendor/mesh.js": "e8a8a41684b85732197b5ec38c8c67612b033240586cc96c1f4074713539f2b1",
+    "src/extensions/cta/vendor/mesh.js": "1b661d3bf730349dfc1175a8c76803d02ac36d03ade5fc8512cf4e1310385239",
+    "src/extensions/cta/vendor/mocap3d.js": "ba4f4b0362f6e087118f02ad9f9cf2184cb8f3c4eaa486b6ed3334ff9e18ae84",
     "src/extensions/cta/vendor/multiangle.js": "1319f5445ca6d4814437d996c3545c8163f4ce1e05a6ebd49f94bb62ac0467d1",
-    "src/extensions/cta/vendor/render.js": "c3ff6f717c5a39b96899a11c2252c9240d122d2295f889efa93eddb0fa5dfea7",
-    "src/extensions/cta/vendor/skin.js": "d0dc26bdc6b12fc7c16cb274fa7df8ee9dd36ebf18917c484f6ab414332f416f",
+    "src/extensions/cta/vendor/render.js": "1778f50b6802672e237340b199934c7cc78a12380a12fc02b7cea115b08963df",
+    "src/extensions/cta/vendor/skin.js": "eaee3804141b3729118af43ef964fad3cb1ff2fbae8a9e7ab90dabbfb0a72bc2",
     "src/extensions/cta/vendor/spring.js": "dd13c414ebc595dab3e6c4097e685db38318f41bd7a29fc468c13ba304d2358f",
-    "src/extensions/cta/vendor/stages.js": "5b98c72143c2ac992c48d3da6a0ac1bc0b2ced699a4dd6d35f63e78bf37786c8",
+    "src/extensions/cta/vendor/stages.js": "6cdd1d64db77a750d9c0380703948dab937d9e6debdc4121ff49399ac00748db",
+    "src/extensions/cta/vendor/videomocap.js": "1b5ed22281243a8e778b53987b573669c1cc798755d1b5a141951084496f7262",
+    "src/extensions/cta/vendor/vmvideo.js": "7ad4e5591aa024ca10718b3ad08e2b844c5b06a1eea2ba8e38cd97d1063d2cde",
     "src/extensions/cta/vendor/wave.js": "49109d0f10d8cbda262fd787a0a12d8f9402e6af8824028caee6a4044a847396",
-    "test/cta-legacy/check_stages.js": "5664631161957733eb46437aa29bde415784ef97b5f80630130d648227a28123",
-    "test/cta-legacy/codex_gap_tests.js": "64882197c99de7abac703864d00fab2fb7942c03210b8b0578d8ba826b7e44fd",
-    "test/cta-legacy/codex_gen.js": "3b8ac3e1a3c277931cd6c04caa374f098e00d978cd2f342d1737a3f268b1c3b4",
+    "test/cta-legacy/check_stages.js": "14faa4483860261979fa0336b41a6a0aa77437b95399ed2958683507529cfe6b",
+    "test/cta-legacy/codex_gap_tests.js": "d00dc5de96c6688670eaa0abf3e5f6d4325cd3bc369f25686c52ccbd02458d91",
+    "test/cta-legacy/codex_gen.js": "7deead12390fe26f40fa9a80702097201127bb6337b75a6142d568b6a3c62345",
+    "test/cta-legacy/fixtures/s18_e2e_regression.json": "67ef07664e111151315899b08f5f015eecbca6b02a8fa387091650d69a804606",
+    "test/cta-legacy/fixtures/s18_landmarks_v1.json": "04ea2fec1955f4a61ec6f592c59d82ed625eabc506c70bf8ce754b8d8a7460a9",
+    "test/cta-legacy/fixtures/s18_oneEuro_expected_v1.json": "d4642ad241c37a98fbf390060a536609c771eba90c9f7385a665e4b7fa3f22e2",
+    "test/cta-legacy/helpers/mocap3d_fixture.js": "8112cbb0fa34dfab6a85f67591017a6249d7eb15d60c5b69a4c01b3ae086265d",
+    "test/cta-legacy/mocap3d_cleanup.js": "fcb6d04eb6b69b8ed72991f9209577eacfe77d69239ca015d30441a86eabcef1",
     "test/cta-legacy/package.json": "a51bff776fdd53226e2e67d8f654d17dadfe3decc8bf8bf869cba3aff9813826",
-    "test/cta-legacy/smoke.js": "4ba1bb87ea4f7790e495717c3fbd611d8ec43e7a157ad821885318935ac1fb8e",
-    "test/cta-legacy/static_app_harness.js": "c1dd8303a54453ec408892648a3a9ceeec854e51f0db6ee5ff7f5d7c09912b50",
-    "test/cta-legacy/verify_s11.js": "729f4118ce2561104ce3d5478b3de6735b25d03e844698d19c31017d1e350e0e"
+    "test/cta-legacy/s18_e2e.js": "fd11aa8ee7144b7cec327ba93a92696ebb35ff4b7a3225e55d54419a8ea67a97",
+    "test/cta-legacy/s18_regressions.js": "2f54d9047adc09e4f76b6b229db65a31b3ee01cc9bb7e2428198af5d6c51a8f9",
+    "test/cta-legacy/smoke.js": "70f7b4a9f97caca7d7d9cc63810a88c3710cddb8a1d8f1f6032076e4cbfdb50f",
+    "test/cta-legacy/static_app_harness.js": "dca48fd4f5b04e2315c987f0ddd6c2be91bfe5ca4b205c096cb79c4def727b03",
+    "test/cta-legacy/verify_s11.js": "729f4118ce2561104ce3d5478b3de6735b25d03e844698d19c31017d1e350e0e",
+    "test/cta-legacy/videomocap_core.js": "5924e41453d4a164a5c54c322b5ef6d65ad76bf9619fb1334bbfb33d15880d4a",
+    "test/cta-legacy/videomocap_filter.js": "320480ca684e103c56fb41f5e2d9e72e8fe8863c9ceaeb5967706c998a6b71a1",
+    "test/cta-legacy/videomocap_integration.js": "cf7f73bc25ec3218efb5557a5e698478ccf53a3192c8ebf4c254a29daa77bf00",
+    "test/cta-legacy/videomocap_motion.js": "538ff9c8003bc62fbffd14622ea1b4171e8551daedb0dee5ba0096d04b9ad82a",
+    "test/cta-legacy/videomocap_temporal.js": "f8ae7819b29fa37a067ba0f0a514a8337da3fce542372c3580baf9f94f51bfb2",
+    "test/cta-legacy/vmvideo_session.js": "64056a737b466d26cd46b9335e7bc4ab3cce71068014cc3caca13c420aba862a"
   }
 }

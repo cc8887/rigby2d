@@ -10,13 +10,14 @@
  *   S8 视位口型同步    Image/Viseme 16 视位 + RVisemeSmoothOption 三部件
  *   S9 手部 IK        RHandIkSetting 双骨解析 + 3D Motion 木偶人
  *   S10 关键帧优化     OptimizeMotion.ini Interval=30 + 三通道阈值
- *   S11 角度联动全表   ActorSpriteTranslateAngleLinked.ini 26 部位 52 表
+ *   S11 角度联动全表   ActorSpriteTranslateAngleLinked.ini 26 主部位 + 15 扩展精灵 = 41 部位 82 表
  *   S12 FreeBone      FreeBone.ini HeightForScale + DefLegLength 重定向
  *   S13 多视角        26→10→6 分类 + SwitchHold + 跨角 FFD
  *   S14 面部标定      四方向混合 + 28 控制 / 198 端点
  *   S15 弹簧模式      指数 / 半衰期 / 阻尼比 + 七种链分布
  *   S16 物件路径      鼠标路径 + 36 缓动 / 四象限波形
  *   S17 组合层序      15×100 前后表 / P-C 补片 / 头转遮罩
+ *   S18 视频动捕      33 点逆解 + OneEuro 烘焙（MediaPipe 演示 · 诚实性声明见 hint）
  * ========================================================================= */
 window.CTA = window.CTA || {};
 (function (NS) {
@@ -37,13 +38,14 @@ window.CTA = window.CTA || {};
       { id: "s8", name: "8 · 视位口型同步", sub: "16 Viseme + Jaw/Lips/Tongue" },
       { id: "s9", name: "9 · 手部 IK 求解", sub: "RHandIkSetting 双骨 IK" },
       { id: "s10", name: "10 · 关键帧优化", sub: "OptimizeMotion + Timeline" },
-      { id: "s11", name: "11 · 角度联动全表", sub: "26 部位 V/H 位移表" },
+    { id: "s11", name: "11 · 角度联动全表", sub: "41 部位 V/H 位移表（26 主 + 15 扩展）" },
       { id: "s12", name: "12 · FreeBone 重定向", sub: "DefLegLength 腿长归一" },
       { id: "s13", name: "13 · 多视角与 FFD", sub: "26→10→6 / SwitchHold" },
       { id: "s14", name: "14 · 面部控制标定", sub: "36 Morph + 12 Bone" },
       { id: "s15", name: "15 · 弹簧模式与链条", sub: "3 模式 / 7 分布 / 12 预设" },
       { id: "s16", name: "16 · 物件路径与缓动", sub: "mouse → path / 36 WAVE" },
-      { id: "s17", name: "17 · 角度组合层序", sub: "15 对 × 100 / F-B-P-C" }
+      { id: "s17", name: "17 · 角度组合层序", sub: "15 对 × 100 / F-B-P-C" },
+      { id: "s18", name: "18 · 视频动捕 → 2D 动作", sub: "33 点逆解 + OneEuro 烘焙" }
     ];
   }
 
@@ -75,7 +77,7 @@ window.CTA = window.CTA || {};
     ikAutoFlip:{ label: "自动翻肘",     min: 0, max: 1, step: 1,   ini: "SetAutoFlipElbowEnable", note: "越中线翻转" },
     ikSquash:  { label: "前臂拉伸",     min: 0, max: 1, step: 1,   ini: "SetSquashForearmEnable", note: "超远伸展" },
     ikLockParent:{ label: "锁父骨骼",   min: 0, max: 1, step: 1,   ini: "SetEffectorIsLockParentBone", note: "仅手骨旋转" },
-    ikPuppet:  { label: "3D 木偶人",    min: 0, max: 1, step: 1,   ini: "3DMotionConvActorColors.ini", note: "分肢配色显示" },
+    ikPuppet:  { label: "2D IK 木偶",    min: 0, max: 1, step: 1,   ini: "3DMotionConvActorColors.ini 配色参考", note: "Canvas 分肢显示" },
     optOn:     { label: "精简启用",     min: 0, max: 1, step: 1,   ini: "OptimizeMotion.ini [Optimize]", note: "reduceKeys 开关" },
     optCh:     { label: "精简通道",     select: ["rotate", "translate", "scale", "FFD"], ini: "Threshold1/2/3·FFD", note: "0.0003/0.005/0.0005/0.1" },
     optMotion: { label: "录制动作",     select: ["wave", "walk", "run", "dance"], ini: "recordCurve", note: "90 帧采样" },
@@ -97,6 +99,7 @@ window.CTA = window.CTA || {};
     faceYN: { label: "Y− 输入", min: 0, max: 1, step: 0.01, ini: "[Y-] 权重" },
     faceControl:{ label: "端点控制", select: NS.facial ? NS.facial.controlNames : ["Brow-Deform.01"], ini: "FacialDeform.ini 28 控制名" },
     faceValue:{ label: "变形值", min: -100, max: 100, step: 1, ini: "FacialDeform Min/Def/Max=-100/0/100" },
+    facePose: { label: "Morpher 姿态", select: NS.facial ? NS.facial.poses() : ["01_def"], ini: "FacialMorpherAni.ini 58 组姿态全名", note: "逐节点 TRS 读出" },
     springMode:{ label: "强调模式 0/1/2", select: ["0", "1", "2"], ini: "Spring/Setting.ini Position/Rotation Mode=1" },
     springCurve:{ label: "链分布 0..6", select: ["0", "1", "2", "3", "4", "5", "6"], ini: "CurveType: One/Half/Zero/根尾四种线性分布" },
     springPreset:{ label: "弹簧预设", select: NS.spring ? Object.keys(NS.spring.presets) : ["Default", "AngleLimit"], ini: "Spring/ 的 12 JSON" },
@@ -116,6 +119,11 @@ window.CTA = window.CTA || {};
     layerRoll:{ label: "部位 Z", min: -180, max: 180, step: 1, ini: "Rz·Ry·Rx 朝向法线（演示）" },
     layerHeadYaw:{ label: "头部左右", min: -90, max: 90, step: 1, ini: "HeadTurnAngleRange LeftMost=-45 RightMost=45（超限钳制）" },
     layerHeadPitch:{ label: "头部上下", min: -90, max: 90, step: 1, ini: "TopMost=45 BottomMost=-45（超限钳制）" },
+    vmocapMirror:{ label: "镜像 X",  min: 0, max: 1, step: 1, ini: "bakeClip mirrorX", note: "自拍视频左右翻转" },
+    vmocapSwap: { label: "交换 L/R", min: 0, max: 1, step: 1, ini: "bakeClip swapLR", note: "输入左右命名颠倒时" },
+    vmocapCutoff:{ label: "minCutoff", min: 0.2, max: 3, step: 0.1, ini: "OneEuroFilter minCutoff=1", note: "Hz 截止频率" },
+    vmocapBeta: { label: "beta",     min: 0, max: 0.05, step: 0.001, ini: "OneEuroFilter beta=0.007", note: "速度自适应系数" },
+    vmocapLM:   { label: "显示 33 点", min: 0, max: 1, step: 1, ini: "观测散点开关", note: "当前帧 landmarks" },
     speed:     { label: "播放速度",  min: 0, max: 3, step: 0.05,  ini: "—", note: "×时间倍率" }
   };
 
@@ -154,7 +162,7 @@ window.CTA = window.CTA || {};
         "1. 边界过渡点：行列扫描，CurveErrorTolerance 控制间距",
         "2. 内部抖动点：网格 + 0.55 抖动 + 手/面加密区",
         "3. Delaunay 三角化（空外接圆性质）",
-        "4. 过滤：area ≤ spacing²×3×1.75，maxAngle ≤ 180−50°=130°，质心在掩膜内"
+        "4. 过滤：area ≤ spacing²×3×1.75，maxAngle ≤ 180−50°=130°，质心+三边中点在掩膜内（防跨区桥接）"
       ],
       evidence: [
         "CTApp.ini TriangulateArea=3 / TriangulateAngle=50",
@@ -274,7 +282,7 @@ window.CTA = window.CTA || {};
       build: function (ctx, t, pipe) { renderStage8(ctx, t, pipe, P); }
     };
     cfg.s9 = {
-      title: "9 · 手部 IK 求解（双骨解析 + 3D Motion 木偶人）",
+      title: "9 · 手部 IK 求解（双骨解析 + 2D IK 木偶）",
       hint: "RHandIkSetting 双骨解析 IK：拖拽目标 gizmo，肩肘按余弦定理求解，网格经 LBS 实时重蒙皮。肘部方向规则控外翻，自动翻肘应对越中线目标，前臂拉伸允许超远伸展，锁父骨骼退化为仅手骨朝目标。",
       algo: [
         "1. 双骨 IK：cos(肩角) = (L₁²+L₂²−L₂²)/(2·L₁·d)，肘点 E = S + L₁·∠(ST 向量 ± a)",
@@ -295,16 +303,16 @@ window.CTA = window.CTA || {};
     };
     cfg.s10 = {
       title: "10 · 关键帧优化 × 时间轴（OptimizeMotion × Timeline）",
-      hint: "OptimizeMotion.ini 关键帧精简：Interval=30 帧滑动窗口，窗口内样点相对首末键线性插值最大偏差小于通道阈值则删除中间帧。Timeline.ini 四类轨道可视化精简前后键分布。",
+      hint: "OptimizeMotion.ini 关键帧精简：Interval=30 帧窗口，窗口内样点相对首末键线性插值最大偏差小于通道阈值则删除中间帧（窗口精简流程为演示重建，INI 仅披露 Interval 与阈值）。Timeline.ini 四类轨道可视化精简前后键分布。",
       algo: [
-        "1. recordCurve 录制 90 帧骨骼旋转曲线（wave/walk/run/dance）",
+        "1. recordCurve 录制 90 帧曲线（wave/walk/run/dance × rotate/translate/scale/FFD 四通道）",
         "2. reduceKeys：窗口 [i..i+30]，内部样点相对 (i,win) 弦的最大偏差 ≤ 阈值 → 整窗删中间帧",
         "3. 超阈值 → 保留偏差最大点为新键续扫（宁多勿失）",
         "4. 阈值按通道：rotate 0.0003 / translate 0.005 / scale 0.0005 / FFD 0.1",
-        "5. Timeline 渲染：红点=精简前键，绿点=精简后键，红色竖线=当前帧标线"
+        "5. Timeline 渲染：红点=原始全帧，绿点=每骨骼独立精简键，红色竖线=当前帧标线"
       ],
       evidence: [
-        "Config/OptimizeMotion.ini [Optimize] Interval=30 · Threshold1=0.0003(0.05°) · Threshold2=0.005(0.01cm) · Threshold3=0.0005(0.05%) · FFDThreshold=0.1",
+        "Config/OptimizeMotion.ini [Optimize] Interval=30 · Threshold1=0.0003rad(≈0.0172°，安装旁注写 0.05° 自身不一致，实现取有效值 0.0003) · Threshold2=0.005(0.01cm) · Threshold3=0.0005(0.05%) · FFDThreshold=0.1",
         "Config/Timeline.ini [TickTrack] MarkLine=RGB(255,0,0) · TxtColor=RGB(33,33,33) · TxtMinSize=12",
         "Config/Timeline.ini [KeyTrack1] Disable=RGBA(180,180,180,127) · DisableSel=RGBA(180,180,180,178) · TrackBgType=1",
         "四类轨道：KeyTrack1-8 / TransKeyTrack1 / LinkKeyTrack1 / SwitchTrack1（TrackKey=SwitchBtn1）"
@@ -313,17 +321,17 @@ window.CTA = window.CTA || {};
       build: function (ctx, t, pipe) { renderStage10(ctx, t, pipe, P); }
     };
     cfg.s11 = {
-      title: "11 · 角度联动精灵位移全表（26 部位 × V/H）",
+      title: "11 · 角度联动精灵位移全表（41 部位 × V/H：26 主 + 15 扩展）",
       hint: "ActorSpriteTranslateAngleLinked.ini：转身时每部位精灵按独立 V/H 表位移。_V 全档 1.0（底/顶 0），_H 为余弦八档 1.0/0.5/0/-0.5/-1/-0.5/0/0.5（Bottom=Top=1.0 钳制）。兔耳尾巴级联成次级链。",
       algo: [
         "1. spriteAngleOffset(part, deg)：deg 归一 [0,360)，档位 k=deg/45 线性插值",
-        "2. _H 系数经 Bottom/Top=±1.0 钳制后 × 部位 amp 像素位移",
+        "2. _H 系数经 Bottom/Top=±1.0 钳制后，位移 = (系数−1) × 部位 amp（像素幅度为演示选定值）",
         "3. 五官层（眼/眉/鼻/嘴/发/耳）各自查表 → 差异位移形成透视层次",
         "4. extChainOffset：兔耳 3 节/尾巴 9 节按节级联（累计 × 当前节系数）",
-        "5. 无表部位回退 S7 统一 sx 余弦表"
+        "5. 无表部位回退 S7 统一 sx 余弦表；位移公式与像素幅度为演示重建，INI 仅披露 V/H 系数表"
       ],
       evidence: [
-        "Config/ActorSpriteTranslateAngleLinked.ini 26 部位 52 表（V 全 1.0 / H 余弦八档）",
+      "Config/ActorSpriteTranslateAngleLinked.ini 41 部位 82 表：26 主（SectionName1-3）+ 兔耳 6 + 尾巴 9（V 全 1.0 / H 余弦八档）",
         "Sprite ID：Lower Torso 269156352 · Face 268566528 · L Eye 285409280 · Nose 285540352 · Mouth 285605888",
         "扩展精灵：兔耳 268959744..268763136 · 尾巴 270532608..270008320",
         "兔耳 _H 通道 Bottom=Top=1.0（H 系数全程限制 ±1.0）"
@@ -333,11 +341,11 @@ window.CTA = window.CTA || {};
     };
     cfg.s12 = {
       title: "12 · FreeBone 动作重定向（HeightForScale × DefLegLength）",
-      hint: "FreeBone.ini：自由骨骼按 HeightForScale=200 基准缩放；iMotion 加载按动作 ID 缩放位移（人形 2 / 四足 5.8）；跨模板动作按 DefLegLength 腿长比归一化（70.546921 / 74.872253）。",
+      hint: "FreeBone.ini 比例字段演示：HeightForScale=200、人形/四足位移系数 2/5.8、DefLegLength 腿长比。预览始终使用同一人形骨架；切换模板仅改变缩放，不执行跨骨架或 3D 动作重定向。",
       algo: [
         "1. freeBoneScale(height)：scale = height / HeightForScale(200)，翅膀模板 300",
         "2. LoadIMotionSetting：ID100001×2 · ID200001×5.8 · ID300001/2×1（CAT=5.8/DOG=4.5/HORSE=1.415）",
-        "3. retargetMotion：位移通道 × dst.legLength/src.legLength（旋转保持）",
+        "3. retargetMotion：位移通道 × dst.legLength/src.legLength × fs.scale（旋转保持；接线为演示重建，_t 后缀约定为演示约定）",
         "4. 权重求和结构：DefLegLength 各条目 length×weight / Σweight，可扩展",
         "5. BoneRadius=12 绑定半径；TemplateBaseType0-3 TypeID 标注"
       ],
@@ -361,9 +369,9 @@ window.CTA = window.CTA || {};
     cfg.s14 = {
       title: "14 · 面部控制标定与混合",
       hint: "四方向输入混合成 36 Morph 与 12 Bone 通道，比较 KeyEdit/Puppet 和 84 个角色预设；28 控制按 −100/0/100 端点插值。",
-      algo: ["1. 读取 42 份控制组映射与 84 份角色标定", "2. 四方向权重和大于 1 时归一化，保持正负通道值", "3. FacialDeform 逐节点插值 Position/Scale，四元数取最短半球", "4. 条形图为完整通道输出；网格和端点投影为演示适配"],
-      evidence: ["FaceGroup/KeyEdit/mouth.ini [X+] morph_25=-100 morph_26=100；[X-] 符号相反", "FaceGroup/Puppet/Mouth.ini [X+] 仅 morph_26=100", "KeyEdit/jaw.ini [X+] bone_07=-40 bone_10=-8", "FacialDeform.ini 28 控制名 / 198 端点块；FaceProfile 84 预设"],
-      params: ["faceMode", "faceGroup", "faceProfile", "faceXP", "faceXN", "faceYP", "faceYN", "faceControl", "faceValue"],
+      algo: ["1. 读取 42 份控制组映射与 84 份角色标定", "2. 四方向权重和大于 1 时归一化，保持正负通道值", "3. FacialDeform 逐节点插值 Position/Scale，四元数取最短半球", "4. FacialMorpherAni 58 组姿态 × 117 节点完整 TRS 读出（01_def 基准）", "5. 条形图为完整通道输出；网格和端点投影为演示适配"],
+      evidence: ["FaceGroup/KeyEdit/mouth.ini [X+] morph_25=-100 morph_26=100；[X-] 符号相反", "FaceGroup/Puppet/Mouth.ini [X+] 仅 morph_26=100", "KeyEdit/jaw.ini [X+] bone_07=-40 bone_10=-8", "FacialDeform.ini 28 控制名 / 198 端点块；FaceProfile 84 预设", "FacialMorpherAni.ini 58 组姿态 / 117 节点 / 6786 条 TRS（SHA-256 快照）"],
+      params: ["faceMode", "faceGroup", "faceProfile", "faceXP", "faceXN", "faceYP", "faceYN", "faceControl", "faceValue", "facePose"],
       build: function (ctx, t, pipe) { renderStage14(ctx, t, pipe, P); }
     };
     cfg.s15 = {
@@ -389,6 +397,26 @@ window.CTA = window.CTA || {};
       evidence: ["OptimizeLayer.ini / OptimizeLayerFront.ini / OptimizeLayerBack.ini / OptimizePatch.ini 各 15 对×100=1500 项", "FacialSmoothAngleDataPreset.ini HeadTurnAngleRange=-45..45", "[Mask] Left Brow,Right Brow,Left Eye,Right Eye,Mouth", "[Layer] 四方向顺序；[Replace] Rotate=true Translate=false Scale=true Deform=true"],
       params: ["layerPair", "layerView", "layerParentYaw", "layerChildYaw", "layerPitch", "layerRoll", "layerHeadYaw", "layerHeadPitch"],
       build: function (ctx, t, pipe) { renderStage17(ctx, t, pipe, P); }
+    };
+    cfg.s18 = {
+      title: "18 · 视频动捕 → 2D 动作（离线烘焙管线）",
+      hint: "视频观测经异常方向清理、世界方向双向平滑，再求局部关节角并烘焙。遮挡后渐进恢复；角色保持骨长。此为 MediaPipe 视频转 2D 演示，未实现原生 3D 动作文件导入或 CTA5 的 3D 投影转换。",
+      algo: [
+        "1. 归一化 33 点 ×宽高 → 像素 → mirrorX / swapLR 侧向映射",
+        "2. 骨方向 atan2 → unwrapNear 累积角 → 父子相减得局部增量（F01/F02/F03 修正）",
+        "3. 真实视频：短投影/异常方向清理 → 世界方向按度双向 OneEuro → 局部角；遮挡恢复渐入，角速度上限 1080°/s；合成演示保留原局部角滤波",
+        "4. gap 后处理：短 gap（≤0.2s）展开角线性插补；长 gap 分段；整帧无效 held 冻结上一行",
+        "5. reduceKeys 按段精简（Interval=30 滑窗弦偏差 ≤ rotate thr=0.0003）",
+        "6. bakeClip 结果经 registerMotion 注册为动作，Pipeline.deform 统一播放（F07 注册表分发）"
+      ],
+      evidence: [
+        "MediaPipe Pose Landmarker 33 点拓扑（浏览器端演示集成，非 CTA5 原生）",
+        "OneEuroFilter minCutoff=1Hz / beta=0.007 / dCutoff=1Hz（报告 6.2）",
+        "codex 核验 F01-F08 修正全部落实（.agent/codex_vmocap_review.md）",
+        "诚实性：原版无内置视频解析器；MotionLIVE2D 为外部设备接入层"
+      ],
+      params: ["vmocapMirror", "vmocapSwap", "vmocapCutoff", "vmocapBeta", "vmocapLM", "speed"],
+      build: function (ctx, t, pipe) { renderStage18(ctx, t, pipe, P); }
     };
     return cfg[stageId] || null;
   }
@@ -625,32 +653,35 @@ window.CTA = window.CTA || {};
     R.drawBones(ctx, res.fk, {});
     /* 录制曲线并精简（平坦段删空 + 摆动段整窗保留对比） */
     const bones = ["chest", "foreR", "handR"];
-    const curves = SK.recordCurve(P.optMotion || "walk", bones, frames);
     const ch = P.optCh || "rotate";
+    const curves = SK.recordCurve(P.optMotion || "walk", bones, frames, ch);
     const thr = SK.MOTION_OPT.channelThreshold(ch);
-    /* 时间轴轨道：四类（KeyTrack 分组 / TransKeyTrack / LinkKeyTrack / SwitchTrack） */
+    /* 时间轴轨道：四类（KeyTrack 分组 / TransKeyTrack / LinkKeyTrack / SwitchTrack）
+     * D04：底层红键恒为原始全帧（optOn 关闭时不再把精简键当原始帧显示）；
+     * 精简后绿键按骨骼独立计算（不同骨骼精简结果不同），存入 track.cmp */
     const tracks = [];
     const allKeys = Array.from({ length: frames }, function (_, i) { return i; });
+    const reduced = bones.map(function (b) { return SK.reduceKeys(curves[b], thr); });
     for (let bi = 0; bi < bones.length; bi++) {
-      const red = SK.reduceKeys(curves[bones[bi]], thr);
       tracks.push({
         name: bones[bi] + (bi === 0 ? "  [Caption2]" : ""),
         type: bi === 0 ? "Key" : bi === 1 ? "Trans" : "Link",
         caption: bi === 0,
-        keys: P.optOn ? red.keys : allKeys
+        keys: allKeys,
+        cmp: P.optOn ? { keys: reduced[bi].keys } : null
       });
     }
     /* SwitchTrack：整段开关（单键） */
     tracks.push({ name: "IK switch", type: "Switch", keys: [0, 45, 89], disabled: !P.optOn });
-    /* 双层渲染：底=精简前全帧（红），上=精简后（绿） */
-    const red0 = SK.reduceKeys(curves[bones[0]], thr);
-    R.drawTimeline(ctx, tracks, frame, P.optOn ? { keys: red0.keys } : null, { x: 40, y: 404, w: 820, h: 130, rowH: 22 });
+    /* 双层渲染：底=原始全帧（红），上=每骨骼独立精简键（绿） */
+    const red0 = reduced[0];
+    R.drawTimeline(ctx, tracks, frame, null, { x: 40, y: 404, w: 820, h: 130, rowH: 22 });
     /* 统计面板 */
     const before = frames, after = red0.keys.length;
     R.drawTag(ctx, "OptimizeMotion · Interval=" + SK.MOTION_OPT.Interval + " · " + ch + " thr=" + thr, 14, 18, "#00e5ff");
     R.drawTag(ctx, "keys " + before + " → " + after + "  (" + (100 * after / before).toFixed(1) + "% · 压缩 " + (100 - 100 * after / before).toFixed(0) + "%)", 14, 41, "#00c07f");
-    R.drawTag(ctx, "maxDev=" + red0.maxDev.toFixed(6) + " ≤ thr=" + thr + "  ·  maxDevOf 保证偏差上界", 14, 64, "#ffe066");
-    R.drawTag(ctx, "record: " + (P.optMotion || "wave") + " @30fps × " + frames + "f · " + bones.join("/"), 14, 87, "#66788c");
+    R.drawTag(ctx, "maxDev=" + red0.maxDev.toFixed(6) + (red0.maxDev <= thr ? " ≤ " : " > ") + "thr=" + thr + "  ·  maxDevOf 实测最终相邻对偏差", 14, 64, red0.maxDev <= thr ? "#ffe066" : "#ff6b6b");
+    R.drawTag(ctx, "record: " + (P.optMotion || "wave") + " @30fps × " + frames + "f · " + bones.join("/") + " · 通道 " + ch + (ch === "rotate" ? "（骨骼旋转 rad）" : ch === "translate" ? "（关节世界 Y）" : ch === "scale" ? "（骨长比）" : "（晶格位移模长）"), 14, 87, "#66788c");
   }
 
   /* ---------------- S11：角度联动精灵位移全表 ---------------- */
@@ -722,7 +753,7 @@ window.CTA = window.CTA || {};
     const mr2 = { verts: res.verts.map(function (v) { return { x: v.x, y: v.y }; }), tris: mr.tris, edges: mr.edges };
     /* 重定向后位移演示：目标骨架平移通道按 src/dst TranslateScale 比值 × 腿长比缩放 */
     let iy = 18;
-    R.drawTag(ctx, "FreeBone retarget · " + P.fbSrc + " → " + P.fbDst, 14, iy, "#00e5ff");
+    R.drawTag(ctx, "FreeBone 比例预览 · " + P.fbSrc + " → " + P.fbDst + " · 同一人形骨架", 14, iy, "#00e5ff");
     iy += 23;
     R.drawTag(ctx, "DefLegLength: " + SK.FREEBONE_CFG.legLengthOf(src).toFixed(6) + " → " + SK.FREEBONE_CFG.legLengthOf(dst).toFixed(6) + "  scale=" + ret.scale.toFixed(6), 14, iy, "#00c07f");
     iy += 23;
@@ -736,17 +767,19 @@ window.CTA = window.CTA || {};
       R.drawTag(ctx, "TemplateBaseType" + tbt[i].idx + " " + tbt[i].kind + " TypeID=" + tbt[i].type + (sel ? "  ← dst" : ""), 14, iy, sel ? "#00c07f" : "#66788c");
       iy += 20;
     }
-    /* 左：原始动作 · 右：重定向后（位移按腿长比缩放，围绕髋部中心） */
+    /* 左：原始动作 · 右：重定向后（位移按腿长比 × 身高缩放，围绕髋部中心） */
     R.drawMesh(ctx, mr, res.verts, { fill: true, wire: false, fillAlpha: 0.35, domColor: null });
     const hip = SK.CHAR.hip;
-    const rx = ret.scale * (dst === src ? 1 : imScale / (SK.FREEBONE_CFG.IMotionTranslateScale[dst] || imScale));
+    /* D03：rx 现包含 freeBoneScale 身高缩放（fbHeight / HeightForScale=200），
+     * fbHeight 滑杆真正影响网格；腿长比与 iMotion TranslateScale 比值保持原逻辑 */
+    const rx = fs.scale * ret.scale * (dst === src ? 1 : imScale / (SK.FREEBONE_CFG.IMotionTranslateScale[dst] || imScale));
     const shifted = mr2.verts.map(function (v) {
-      /* 位移重定向：偏离髋部中心的向量 × 腿长比（腿长不变部分保持贴地） */
+      /* 位移重定向：偏离髋部中心的向量 × 腿长比 × 身高比（腿长不变部分保持贴地） */
       const dx = v.x - hip.x, dy = v.y - hip.y;
       return { x: hip.x + dx * rx, y: hip.y + dy * rx };
     });
     R.drawMesh(ctx, mr2, shifted, { fill: false, wire: true, wireColor: "#00c07f", domColor: null });
-    R.drawTag(ctx, "灰=src 骨架 · 绿=dst 重定向 位移×" + rx.toFixed(4), 14, iy + 4, "#66788c");
+    R.drawTag(ctx, "灰=原始人形 · 绿=同人形缩放×" + rx.toFixed(4) + " · 未切换目标骨架", 14, iy + 4, "#66788c");
   }
 
   /* Per-pipeline demo state is discarded on rewind and mesh rebuild. */
@@ -811,6 +844,20 @@ window.CTA = window.CTA || {};
       R.drawTag(ctx, name, x, y + 20, "#b085ff");
     });
     R.drawTag(ctx, deform.id + " = " + deform.value + " · Position Δ 投影 ×30（演示比例）", 14, 510, "#b085ff");
+    // FacialMorpherAni pose catalog readout: literal TRS per selected pose (D02).
+    const poseName = P.facePose || "01_def", pose = F.poseEntry(poseName);
+    const def = F.poseEntry("01_def");
+    let mi = 0;
+    for (const [name, node] of Object.entries(pose)) {
+      if (!def[name]) continue;
+      const x = 50 + mi * 18, y = 640;
+      const dx = node.position[0] - def[name].position[0], dy = node.position[1] - def[name].position[1];
+      ctx.fillStyle = Math.abs(dx) + Math.abs(dy) > 0.001 ? "#00e5ff" : "#334155";
+      ctx.fillRect(x, y - Math.min(24, Math.abs(dy) * 24), 6, Math.min(24, Math.abs(dy) * 24));
+      if (++mi >= 40) break;
+    }
+    R.drawTag(ctx, "Morpher 姿态 " + F.poseCount + " 组 · 117 节点 TRS · 当前: " + poseName, 14, 612, "#00e5ff");
+    R.drawTag(ctx, "Bone_Connect Δ = [" + (pose["Bone_Connect"].position[0] - def["Bone_Connect"].position[0]).toFixed(4) + ", " + (pose["Bone_Connect"].position[1] - def["Bone_Connect"].position[1]).toFixed(4) + ", " + (pose["Bone_Connect"].position[2] - def["Bone_Connect"].position[2]).toFixed(4) + "] vs 01_def", 14, 634, "#00e5ff");
   }
 
   function renderStage15(ctx, t, pipe, P) {
@@ -899,6 +946,165 @@ window.CTA = window.CTA || {};
     R.drawTag(ctx, "五层 Mask → Face · Nose/Ear 不受 Mask", 14, 550, "#b085ff");
     R.drawTag(ctx, "Replace Rotate/Scale/Deform=content · Translate=actor", 14, 573, "#66788c");
     if (state.conflicts.length) R.drawTag(ctx, "层序冲突: " + state.conflicts.join(","), 14, 596, "#ff5c5c");
+  }
+
+  /* ---------------- S18：视频动捕 → 2D 动作（离线烘焙演示） ---------------- */
+  const VMOCAP_ID = "s18:demo";
+  const VMOCAP_VIDEO_ID = "s18:video";
+  function renderStage18(ctx, t, pipe, P) {
+    R.drawBackground(ctx);
+    const VM = NS.videomocap;
+    if (!VM) {
+      R.drawTag(ctx, "S18 需要 js/videomocap.js（script 顺序：skin.js 之后）", 14, 18, "#ff5c5c");
+      return;
+    }
+    const mirror = P.vmocapMirror == null ? 0 : P.vmocapMirror;
+    const swap = P.vmocapSwap == null ? 0 : P.vmocapSwap;
+    const cutoff = P.vmocapCutoff == null ? 1 : P.vmocapCutoff;
+    const beta = P.vmocapBeta == null ? 0.007 : P.vmocapBeta;
+    const fp = mirror + "/" + swap + "/" + cutoff + "/" + beta;
+
+    /* 视频源优先：app.js 会话完成的 clip（参数变化时用缓存 landmarks 重烘焙） */
+    let videoInfo = null;
+    if (NS.vmvideo && pipe.vmSession && typeof pipe.vmSession.getState === "function") {
+      const gs = pipe.vmSession.getState();
+      const cap = gs.capture;
+      if (cap && cap.frames && cap.frames.length) {
+        const vfp = gs.clipId + "/" + fp;
+        let vst = pipe.vmocapVideo;
+        if (!vst || vst.fingerprint !== vfp) {
+          const clip = VM.bakeClip(cap.frames, cap.times, cap.meta,
+            { fps: 30, calibFrames: 15, mirrorX: !!mirror, swapLR: !!swap, minCutoff: cutoff, beta: beta });
+          const reduced = VM.reduceClip(clip, ["rotate", "rootX"]);
+          SK.unregisterMotion(VMOCAP_VIDEO_ID);
+          SK.registerMotion(VMOCAP_VIDEO_ID, {
+            sample: function (ts) { return VM.sampleClip(clip, ts % clip.duration); },
+            fps: clip.fps, duration: clip.duration, channels: ["rotate", "rootX", "rootY"]
+          });
+          vst = pipe.vmocapVideo = { fingerprint: vfp, clip: clip, reduced: reduced, frames: cap.frames };
+        }
+        videoInfo = { st: vst, phase: gs.phase, delegate: gs.delegate, error: gs.error, source: cap.meta.source };
+      }
+    }
+
+    /* 无视频 → 合成 demo（指纹缓存） */
+    let st, motionId;
+    if (videoInfo) {
+      st = videoInfo.st; motionId = VMOCAP_VIDEO_ID;
+    } else {
+      st = pipe.vmocapDemo;
+      if (!st || st.fingerprint !== fp) {
+      /* 合成 180 帧观测（帧段设计与 test/fixtures/s18_landmarks_v1.json 一致）：
+       * 0-29 校准(T-pose) / 30-59 wave / 60-65 短gap / 66-89 walk /
+       * 90-119 run+抖动 / 120-125 四肢低可见 / 126-149 walk / 150-179 长空段(held)。
+       * S=1, cx=cy=0 → 观测像素=rig 像素，静息躯干跨度恰为 TORSO_SPAN → scale=1 */
+      const LOWVIS = [VM.LM.LELBOW, VM.LM.RELBOW, VM.LM.LWRIST, VM.LM.RWRIST,
+        VM.LM.LPINKY, VM.LM.RPINKY, VM.LM.LINDEX, VM.LM.RINDEX, VM.LM.LTHUMB, VM.LM.RTHUMB,
+        VM.LM.LKNEE, VM.LM.RKNEE, VM.LM.LANKLE, VM.LM.RANKLE, VM.LM.LHEEL, VM.LM.RHEEL, VM.LM.LFOOT, VM.LM.RFOOT];
+      const frames = [], times = [];
+      for (let i = 0; i < 180; i++) {
+        times.push(i / 30);
+        if ((i >= 60 && i <= 65) || i >= 150) { frames.push(new Array(VM.LM_COUNT).fill(null)); continue; }
+        const pose = i < 30 ? { d: {}, rx: 0, ry: 0 }
+          : i < 60 ? SK.poseMotion("wave", (i - 30) / 30)
+          : i < 90 ? SK.poseMotion("walk", (i - 66) / 30)
+          : i < 120 ? SK.poseMotion("run", (i - 90) / 30)
+          : i < 126 ? SK.poseMotion("wave", (i - 120) / 30 * 0.2)
+          : SK.poseMotion("walk", (i - 126) / 30);
+        const opts = { W: 1280, H: 720, S: 1, cx: 0, cy: 0 };
+        if (i >= 90 && i < 120) opts.jitter = function () { return { dx: (Math.random() - 0.5) * 0.004, dy: (Math.random() - 0.5) * 0.004 }; };
+        if (i >= 120 && i < 126) { opts.visibility = {}; for (const k of LOWVIS) opts.visibility[k] = 0.2; }
+        frames.push(VM.synthFrame(pose, opts));
+      }
+      const clip = VM.bakeClip(frames, times, { width: 1280, height: 720, source: "synthetic demo" },
+        { fps: 30, calibFrames: 30, mirrorX: !!mirror, swapLR: !!swap, minCutoff: cutoff, beta: beta });
+      const reduced = VM.reduceClip(clip, ["rotate", "rootX"]);
+      /* F07：注册表动作分发（闭包内扩展注册，poseMotion 经 MOTION_REGISTRY 查表） */
+      SK.registerMotion(VMOCAP_ID, {
+        sample: function (ts) { return VM.sampleClip(clip, ts % clip.duration); },
+        fps: clip.fps, duration: clip.duration, channels: ["rotate", "rootX", "rootY"]
+      });
+      pipe.vmocapDemo = { fingerprint: fp, clip: clip, reduced: reduced, frames: frames };
+      st = pipe.vmocapDemo; motionId = VMOCAP_ID;
+      }
+    }
+    const clip = st.clip;
+    const N = clip.frameCount;
+    const tt = t % clip.duration;
+    const res = pipe.deform(tt, { motion: motionId, useLBS: true, useSpring: true, dt: 0.016, springK: P.springK == null ? 14 : P.springK, springC: P.springC == null ? 5 : P.springC });
+    R.drawMesh(ctx, pipe.mesh, res.verts, { fill: true, wire: true, fillAlpha: 0.6, domColor: pipe.binding.triDom });
+    R.drawBones(ctx, res.fk, {});
+    const fi = Math.max(0, Math.min(N - 1, Math.floor(tt * clip.fps)));
+    /* 右上：当前帧 33 点观测缩略（归一化 → 280×158 视频窗） */
+    if (P.vmocapLM == null || P.vmocapLM > 0.5) {
+      const vx0 = 640, vy0 = 60, vw = 280, vh = 158;
+      ctx.fillStyle = "rgba(16,22,30,0.72)";
+      ctx.fillRect(vx0 - 6, vy0 - 6, vw + 12, vh + 12);
+      ctx.strokeStyle = "#66788c"; ctx.lineWidth = 1;
+      ctx.strokeRect(vx0 - 6, vy0 - 6, vw + 12, vh + 12);
+      const fr = st.frames[fi];
+      let obs = 0;
+      for (let k = 0; k < fr.length; k++) {
+        const p = fr[k];
+        if (!p) continue;
+        obs++;
+        ctx.fillStyle = p.visibility != null && p.visibility < 0.5 ? "#ff5c5c" : "#00e5ff";
+        ctx.fillRect(vx0 + p.x * vw - 1, vy0 + p.y * vh - 1, 2.5, 2.5);
+      }
+      R.drawTag(ctx, "frame " + fi + "/" + (N - 1) + " · 观测 " + obs + "/33 · 红=vis<0.5", vx0, vy0 + vh + 16, "#66788c");
+    }
+    /* 底部：N 帧状态条 + foreR / rx 曲线 */
+    const tx0 = 40, tw = 840, ty = 596, cy0 = 584, ch = 70;
+    if (!st.curveRanges) st.curveRanges = {
+      foreR: R.curveRange(clip.rows.map(r => r.d.foreR || 0)),
+      rx: R.curveRange(clip.rows.map(r => r.rx || 0))
+    };
+    const ranges = st.curveRanges;
+    const rangeLabel = function (name, range, unit) {
+      return name + " [" + range.min.toFixed(1) + ", " + (range.max > 0 ? "+" : "") + range.max.toFixed(1) + "] " + unit + " · 自适应";
+    };
+    R.drawTag(ctx, rangeLabel("foreR", ranges.foreR, "rad"), tx0, cy0 - ch - 9, "#00e5ff");
+    R.drawTag(ctx, rangeLabel("rx", ranges.rx, "px"), tx0 + tw / 2, cy0 - ch - 9, "#ff9f43");
+    let nValid = 0, nInterp = 0, nHeld = 0;
+    ctx.strokeStyle = "#00e5ff"; ctx.lineWidth = 1.5; ctx.beginPath();
+    for (let i = 0; i < N; i++) {
+      const r = clip.rows[i];
+      if (r.valid) nValid++; else if (r.interpolated) nInterp++; else nHeld++;
+      const x = tx0 + (i + 0.5) * tw / N;
+      const y = R.curveY(r.d.foreR || 0, ranges.foreR, cy0, ch);
+      if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+    }
+    ctx.stroke();
+    ctx.strokeStyle = "#ff9f43"; ctx.beginPath();
+    for (let i = 0; i < N; i++) {
+      const x = tx0 + (i + 0.5) * tw / N;
+      const y = R.curveY(clip.rows[i].rx || 0, ranges.rx, cy0, ch);
+      if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+    }
+    ctx.stroke();
+    for (let i = 0; i < N; i++) {
+      const r = clip.rows[i];
+      ctx.fillStyle = r.valid ? "#00c07f" : r.interpolated ? "#ffe066" : "#66788c";
+      ctx.fillRect(tx0 + i * tw / N, ty, tw / N + 0.6, 10);
+    }
+    ctx.fillStyle = "#ff5c5c";
+    ctx.fillRect(tx0 + fi * tw / N - 1.5, ty - 3, 3.5, 16);
+    let redKeys = 0, segFrames = 0;
+    for (const seg of st.reduced) {
+      redKeys += seg.channels.rotate.foreR.keys.length;
+      segFrames += seg.b - seg.a + 1;
+    }
+    R.drawTag(ctx, "bakeClip · " + N + "f@" + clip.fps + "fps · scale=" + clip.meta.scale.toFixed(3) + " · H0=(" + clip.meta.H0.x.toFixed(0) + "," + clip.meta.H0.y.toFixed(0) + ")px", 14, 18, "#00e5ff");
+    R.drawTag(ctx, "rows: valid=" + nValid + " · interp=" + nInterp + " · held=" + nHeld + " · segments=" + clip.segments.length + " · 段内帧=" + segFrames, 14, 41, "#00c07f");
+    R.drawTag(ctx, "reduceKeys foreR/rotate: " + N + " → " + redKeys + " keys（Interval=30 · thr=0.0003）", 14, 64, "#ffe066");
+    R.drawTag(ctx, "OneEuro minCutoff=" + cutoff + "Hz · beta=" + beta + (videoInfo ? " · 世界方向双向滤波 / 度" : " · 合成观测局部角滤波"), 14, 87, "#b085ff");
+    if (videoInfo) {
+      R.drawTag(ctx, "源: " + videoInfo.source + " · delegate=" + (videoInfo.delegate || "?") + " · MediaPipe PoseLandmarker（tasks-vision 0.10.32）", 14, 110, "#00c07f");
+      R.drawTag(ctx, "诚实性：浏览器端 MediaPipe 演示集成 · 非 CTA5 原生算法 · MotionLIVE2D 为外部设备接入层", 14, 133, "#ff9f43");
+    } else {
+      R.drawTag(ctx, "诚实性：浏览器端 MediaPipe 演示集成 · 非 CTA5 原生算法 · MotionLIVE2D 为外部设备接入层", 14, 110, "#ff9f43");
+    }
+    R.drawTag(ctx, "绿=valid · 黄=短gap插补 · 灰=held冻结 · 青=foreR(rad) · 橙=rx(px) · 各通道自适应", 14, ty + 24, "#66788c");
   }
 
   NS.stages = { stageList: stageList, stageConfig: stageConfig, PARAMS: PARAMS, IK_STATE: IK_STATE, WAVE_STATE: WAVE_STATE };

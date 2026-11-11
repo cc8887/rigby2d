@@ -29,7 +29,7 @@ test('CTA provenance covers original inputs, reviewed patches and exact generate
   }
   const html = fs.readFileSync(path.join(root, 'public/cta-lab/index.html'), 'utf8');
   const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map(match => match[1]);
-  assert.equal(scripts.length, 16);
+  assert.equal(scripts.length, 19);
   for (const name of scripts) assert.ok(manifest.sources[name], name);
 });
 
@@ -49,7 +49,7 @@ test('CTA runtime instances keep namespaces, tables and simulation state isolate
   assert.equal(b.spring.createChain([1, 2]).time, 0);
   assert.equal(a.render, undefined);
   const demo = createRuntime({ includeStages: true });
-  assert.equal(demo.stages.stageList().length, 17);
+  assert.equal(demo.stages.stageList().length, 18);
 });
 
 test('ESM algorithms preserve baseline script behavior across every imported subsystem', () => {
@@ -88,11 +88,19 @@ test('ESM algorithms preserve baseline script behavior across every imported sub
 // Execute the original assertions rather than translating them into weaker
 // replicas. Their relocation only changes module paths/CommonJS packaging.
 for (const [name, minimum, marker] of [
-  ['smoke', 38, 'ALL TESTS PASSED'],
+  ['smoke', 39, 'ALL TESTS PASSED'],
   ['codex_gen', 58, 'FAIL 0'],
-  ['check_stages', 17, 'stages: 17'],
+  ['check_stages', 18, 'stages: 18'],
   ['verify_s11', 6, 'S11/S12 FIX VERIFIED'],
-  ['codex_gap_tests', 82, 'FAIL 0'],
+  ['codex_gap_tests', 85, 'FAIL 0'],
+  ['mocap3d_cleanup', 27, 'FAIL 0'],
+  ['vmvideo_session', 25, 'FAIL 0'],
+  ['videomocap_temporal', 9, '0 fail'],
+  ['s18_regressions', 19, '0 fail'],
+  ['videomocap_core', 27, '0 fail'],
+  ['videomocap_filter', 10, '0 fail'],
+  ['videomocap_motion', 15, '0 fail'],
+  ['videomocap_integration', 12, '0 fail'],
 ]) {
   test(`CTA original ${name} regression suite`, { timeout: 240_000 }, t => {
     const result = spawnSync(process.execPath, [path.join(root, 'test/cta-legacy', `${name}.js`)], {
@@ -102,7 +110,7 @@ for (const [name, minimum, marker] of [
     assert.equal(result.status, 0, result.stdout + result.stderr);
     assert.ok(result.stdout.includes(marker), result.stdout);
     assert.doesNotMatch(result.stdout, /^(?:FAIL|BAD)\b/m);
-    const passed = (result.stdout.match(name === 'check_stages' ? /^OK\s+s\d+/gm : /^PASS\s+/gm) || []).length;
+    const passed = (result.stdout.match(name === 'check_stages' ? /^OK\s+s\d+/gm : /^\s*PASS\s+/gm) || []).length;
     assert.ok(passed >= minimum, `Expected at least ${minimum} original assertions, executed ${passed}.`);
     t.diagnostic(`${passed} original checks passed`);
   });

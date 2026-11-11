@@ -5,7 +5,7 @@
 .cta-head h2 { margin: 0; font-size: 18px; letter-spacing: .02em; }
 .cta-head small { color: #91a4b2; }
 .cta-head button { margin-left: auto; }
-.cta-tabs { display: flex; gap: 8px; padding: 12px 22px; background: #10171e; }
+.cta-tabs { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 22px; background: #10171e; }
 .cta-dialog button { color: #d6e1e9; background: #253442; border: 1px solid #40535f; border-radius: 5px; padding: 7px 13px; cursor: pointer; font: inherit; }
 .cta-dialog button:hover { background: #314a5b; }
 .cta-dialog button[aria-selected="true"], .cta-dialog button.cta-primary { color: #08271d; background: #81d8b3; border-color: #81d8b3; }
@@ -29,3 +29,8 @@
 .cta-ref-options { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; }
 .cta-card .cta-full-select { max-width: 100%; width: 100%; }
 @media (max-width: 720px) { .cta-head small { display: none; } .cta-content { padding: 12px; } .cta-grid { grid-template-columns: 1fr; } }
+.cta-mocap-layout { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; margin-bottom: 18px; }
+.cta-mocap-preview canvas { height: auto; aspect-ratio: 900 / 460; margin-top: 12px; touch-action: auto; }
+.cta-mocap-timeline { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
+.cta-mocap-timeline input { flex: 1; min-width: 150px; }
+@media (max-width: 720px) { .cta-mocap-layout { grid-template-columns: 1fr; } .cta-tabs { padding: 8px 12px; } }

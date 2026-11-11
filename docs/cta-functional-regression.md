@@ -1,5 +1,7 @@
 # CTA 功能测试与逐帧对照
 
+2026-11-11 接入清理后 3D 动捕时已将实验室更新到 18 阶段，并重新执行下述 18 项实际交互检查。新增的动捕文件导入、四处抬脚高度、接触 IK、主时间轴、撤销 / 重做和 `.rigby` 保存重开另由 `scripts/check-cta-mocap.mjs` 验证，见 [3D 动捕接入](cta-mocap.md)。新部位网格含半透明精灵边缘，PNG/Canvas 重开检查要求 alpha 和不透明 RGB 完全一致，半透明像素预乘 RGB 的量化差不超过 1/255，并把实测差异和两个原始 hash 写入报告；不将它误称为所有未关联 RGB 字节都相等。
+
 本轮按“原演示与 Rigby 优先”建立可复跑的浏览器功能测试和逐帧报告。参考端是迁入 `public/cta-lab` 的原演示 classic scripts，包含已经审查的数值修复；目标端是 Rigby 的原生 Skeleton、Animation、Pose 和绘制接口。未运行 CTA 专有引擎。
 
 ## 实际功能测试

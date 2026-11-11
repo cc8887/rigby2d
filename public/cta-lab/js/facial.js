@@ -20,6 +20,15 @@ window.CTA = window.CTA || {};
     }));
   }
   const controls = D["FacialDeform.ini"].controls;
+  const morpher = D["FacialMorpherAni.ini"];
+  const poseNames = morpher ? Object.keys(morpher.poses) : [];
+  function poses() { return poseNames.slice(); }
+  function poseEntry(name) {
+    if (!morpher) throw new Error("FacialMorpherAni.ini evidence missing");
+    const entry = morpher.poses[name];
+    if (!entry) throw new RangeError("Unknown FacialMorpherAni pose: " + name);
+    return entry;
+  }
   function groupNames(mode) {
     const prefix = "facegroup/" + (mode || "KeyEdit").toLowerCase() + "/";
     return Object.keys(maps).filter(p => p.startsWith(prefix)).map(p => p.slice(prefix.length, -4));
@@ -63,5 +72,6 @@ window.CTA = window.CTA || {};
     return { id, value: v, nodes };
   }
   NS.facial = { channelMix, applyDeform, groupNames, profiles, directions, channels, controlNames: Object.keys(controls),
-    controls, endpointBlocks: D["FacialDeform.ini"].blocks };
+    controls, endpointBlocks: D["FacialDeform.ini"].blocks, poses, poseEntry, poseCount: morpher ? morpher.poseCount : 0,
+    morpherNodeCount: morpher ? morpher.nodeCount : 0, morpherBlocks: morpher ? morpher.poseCount : 0 };
 })(window.CTA);

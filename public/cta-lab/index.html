@@ -3,17 +3,17 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CTA5 蒙皮算法完整复现 · 三角化 / 双绑 / FFD / Morph / 角度联动 / 弹簧</title>
+<title>CTA5 蒙皮算法复现与重建 · 三角化 / 双绑 / FFD / Morph / 角度联动 / 弹簧</title>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <header>
   <div class="logo">CTA<span>5</span></div>
   <div>
-    <div class="title">蒙皮系统算法完整复现</div>
+    <div class="title">蒙皮系统算法复现与重建</div>
     <div class="sub">自动三角化 → 模板绑定 → 双绑 LBS → Pin / FFD / Morph / 角度联动 / 弹簧骨骼</div>
   </div>
-  <div class="badge">参数取自本地逆向证据 · CTApp.ini / FreeBone.ini / ActorSpriteTranslateAngleLinked.ini</div>
+  <div class="badge">参数含安装字面值与演示重建值 · 证据链逐参数标注 · CTApp.ini / FreeBone.ini / ActorSpriteTranslateAngleLinked.ini</div>
 </header>
 <div id="layout">
   <nav id="stages">
@@ -34,7 +34,7 @@
     </div>
   </main>
   <aside>
-    <div class="panel"><div class="panel-title">参数 <span class="panel-note">默认值 = ini 真实值</span></div><div id="params"></div></div>
+<div class="panel"><div class="panel-title">参数 <span class="panel-note">默认值 = 安装字面值 + 演示值混合，逐参数见 ini 栏</span></div><div id="params"></div></div>
     <div class="panel"><div class="panel-title">证据链</div><div id="evidence"></div></div>
     <div class="panel"><div class="panel-title">本阶段算法</div><div id="algoInfo"></div></div>
   </aside>
@@ -42,6 +42,9 @@
 <script src="js/core.js"></script>
 <script src="js/mesh.js"></script>
 <script src="js/skin.js"></script>
+<script src="js/videomocap.js"></script>
+<script src="js/mocap3d.js"></script>
+<script src="js/vmvideo.js"></script>
 <script src="js/evidence/multiangle.js"></script>
 <script src="js/multiangle.js"></script>
 <script src="js/evidence/facial.js"></script>

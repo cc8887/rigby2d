@@ -30,9 +30,9 @@
  */
 "use strict";
 const assert = require("assert"), fs = require("fs"), path = require("path"), crypto = require("crypto");
-const { ROOT, parseIni, parseDeform } = require("../../public/cta-lab/scripts/capture_evidence.js");
+const { ROOT, parseIni, parseDeform, parseMorpherAni } = require("../../public/cta-lab/scripts/capture_evidence.js");
 global.window = global;
-for (const file of ["core", "mesh", "skin", "evidence/multiangle", "multiangle", "evidence/facial", "facial", "evidence/spring", "spring", "evidence/wave", "wave", "evidence/layers", "layers", "render", "stages"]) require("../../public/cta-lab/js/" + file + ".js");
+for (const file of ["core", "mesh", "skin", "videomocap", "vmvideo", "evidence/multiangle", "multiangle", "evidence/facial", "facial", "evidence/spring", "spring", "evidence/wave", "wave", "evidence/layers", "layers", "render", "stages"]) require("../../public/cta-lab/js/" + file + ".js");
 const CTA = window.CTA, MA = CTA.multiangle;
 let passes = 0, fails = 0;
 function test(name, run) {
@@ -51,7 +51,7 @@ function snapshot(group) {
         const bytes = fs.readFileSync(file);
         assert.equal(crypto.createHash("sha256").update(bytes).digest("hex"), source.sha256, source.file);
         const text = bytes[0] === 0xef ? bytes.toString("utf8").replace(/^\uFEFF/, "") : new TextDecoder("big5").decode(bytes);
-        const fresh = source.file === "FacialDeform.ini" ? parseDeform(text) : source.file.endsWith(".json") ? JSON.parse(text) : parseIni(text);
+        const fresh = source.file === "FacialDeform.ini" ? parseDeform(text) : source.file === "FacialMorpherAni.ini" ? parseMorpherAni(text) : source.file.endsWith(".json") ? JSON.parse(text) : parseIni(text);
         if (group === "wave") fresh.enum = Object.fromEntries([...text.matchAll(/;\s*(TT_\w+)\s*=\s*(\d+)/g)].map(m => [m[1], Number(m[2])]));
         assert.deepEqual(data.files[source.file], fresh, source.file + " values differ from installed text");
       }
@@ -111,7 +111,19 @@ const F = CTA.facial;
 snapshot("facial");
 test("S14 all 42 calibration groups and 84 profiles captured", () => {
   assert.equal(F.groupNames("KeyEdit").length, 21); assert.equal(F.groupNames("Puppet").length, 21); assert.equal(F.profiles.length, 84);
-  assert.equal(CTA.evidence.facial.sources.length, 127);
+  assert.equal(CTA.evidence.facial.sources.length, 128);
+});
+test("S14 FacialMorpherAni 58 poses x 117 nodes with literal TRS", () => {
+  assert.equal(F.poseCount, 58); assert.equal(F.morpherNodeCount, 6786);
+  assert.equal(F.poses().length, 58); assert.ok(F.poses().includes("01_def"));
+  assert.ok(F.poses().includes("37_Open_Mouth")); assert.ok(F.poses().includes("15_W_OO"));
+  const def = F.poseEntry("01_def");
+  assert.equal(Object.keys(def).length, 117);
+  const bc = def["Bone_Connect"];
+  near(bc.position[0], -0.0129322); near(bc.position[1], 5.62187); near(bc.position[2], -8.41249);
+  near(bc.rotation[0], 0.716931); near(bc.rotation[3], 0.697138);
+  assert.deepEqual(bc.scale, [1, 1, 1]);
+  assert.throws(() => F.poseEntry("no_such_pose"), RangeError);
 });
 test("S14 KeyEdit X+ literal signed mouth calibration", () => {
   const out = F.channelMix({ "X+": 1 });
@@ -477,6 +489,8 @@ stageCheck("s16", { waveEase: "TT_STEP", waveVariant: "semicircle" });
 stageCheck("s16", { waveEase: "TT_EASE_OUT_ELASTIC", waveVariant: "overshoot", pathReverse: 1 });
 stageCheck("s17", { layerView: "front", layerHeadYaw: -90, layerPitch: 45, layerRoll: 90 });
 stageCheck("s17", { layerView: "back", layerHeadPitch: 90, layerParentYaw: 135 });
+stageCheck("s18", { vmocapMirror: 1, vmocapSwap: 0, vmocapCutoff: 1.5, vmocapBeta: 0.004, vmocapLM: 1 });
+stageCheck("s18", { vmocapMirror: 0, vmocapSwap: 1, vmocapCutoff: 0.5, vmocapBeta: 0.02, vmocapLM: 0 });
 test("S17 renderer applies five real canvas clips to the face shape", () => {
   let clips = 0; const previousClip = ctx.clip; ctx.clip = () => { clips++; };
   const sprites = facialNames.map(name => ({ name, shape: { type: "ellipse", c: { x: 1, y: 2 }, rx: 1, ry: 1 } }));
@@ -512,8 +526,8 @@ test("S13 interrupted FFD transition starts at its last displayed control points
   CTA.stages.stageConfig("s13", { multiAuto: 0, multiYaw: 90 }).build(ctx, 0.2, stagePipe);
   assert.deepEqual(stagePipe.multiDemo.points, points);
 });
-test("Static index/app bootstrap renders all 17 stages and handles mouse/reset events", () => {
-  const result = require("./static_app_harness.js")(); assert.equal(result.stageCount, 17); assert.equal(result.cursorPoints, 3); assert.ok(result.frames >= 36);
+test("Static index/app bootstrap renders all 18 stages and handles mouse/reset events", () => {
+  const result = require("./static_app_harness.js")(); assert.equal(result.stageCount, 18); assert.equal(result.cursorPoints, 3); assert.ok(result.frames >= 38);
 });
 
 console.log("\nTOTAL " + (passes + fails) + " | PASS " + passes + " | FAIL " + fails);
