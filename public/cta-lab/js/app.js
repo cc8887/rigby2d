@@ -238,6 +238,14 @@ window.CTA = window.CTA || {};
   vmStatusEl.className = "vmstatus hidden";
   transportEl.appendChild(vmStatusEl);
   let vmSession = null;              /* 惰性创建：非 s18 路径零开销 */
+  // The same-origin editor reads completed observations only on a user action.
+  NS.readVideoCapture = function () {
+    const state = vmSession && vmSession.getState();
+    if (!state || state.phase !== "done" || !state.capture) return null;
+    const { frames, times, meta } = state.capture;
+    return { observations: { frames, times, meta }, cleaned: vmSession.export3D(),
+      options: { mirrorX: !!P.vmocapMirror, swapLR: !!P.vmocapSwap, minCutoff: P.vmocapCutoff, beta: P.vmocapBeta } };
+  };
   function readyVideoText(s) {
     let label = "视频动作就绪 " + (s.frameCount || 0) + "f" + (s.delegate ? " · " + s.delegate : "");
     if (s.motion3d && s.motion3d.summary) label += " · 3D 姿态已清理（髋部相对坐标）";

@@ -1,8 +1,21 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-// Reviewed numeric repairs layered over the immutable source commit. Every anchor
+// Reviewed integration changes layered over the immutable source commit. Every anchor
 // must match exactly once: a changed upstream implementation requires a new review.
-export const PATCH_VERSION = 1;
+export const PATCH_VERSION = 2;
 export const SOURCE_PATCHES = [
+  {
+    id: 'expose-completed-video-capture', file: 'js/app.js',
+    find: `  let vmSession = null;              /* 惰性创建：非 s18 路径零开销 */`,
+    replace: `  let vmSession = null;              /* 惰性创建：非 s18 路径零开销 */
+  // The same-origin editor reads completed observations only on a user action.
+  NS.readVideoCapture = function () {
+    const state = vmSession && vmSession.getState();
+    if (!state || state.phase !== "done" || !state.capture) return null;
+    const { frames, times, meta } = state.capture;
+    return { observations: { frames, times, meta }, cleaned: vmSession.export3D(),
+      options: { mirrorX: !!P.vmocapMirror, swapLR: !!P.vmocapSwap, minCutoff: P.vmocapCutoff, beta: P.vmocapBeta } };
+  };`,
+  },
   {
     id: 'ffd-closed-boundary', file: 'js/skin.js',
     find: `      const u = M.clamp((p.x - b.x0) / (b.x1 - b.x0), 0, 0.9999);

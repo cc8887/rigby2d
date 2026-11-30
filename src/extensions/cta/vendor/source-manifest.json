@@ -5,9 +5,9 @@
   "sourceReadMode": "git-blob",
   "generator": "scripts/sync-cta.mjs",
   "sourcePatches": {
-    "version": 1,
+    "version": 2,
     "file": "scripts/cta-source-patches.mjs",
-    "sha256": "62252f48b4fdaa21d24d6dbab35b69014b5d1a33cdc38342e48c088a02c74841"
+    "sha256": "53eadcea830f517851b02077e360c6549ec76b0303c025535608d99caf46521a"
   },
   "sources": {
     "css/style.css": {
@@ -28,8 +28,10 @@
     },
     "js/app.js": {
       "sha256": "b52eb75c7a3a282b34a393846235a0e4634244fff5955f275bd7cc4f00d4ecdf",
-      "importedSha256": "b52eb75c7a3a282b34a393846235a0e4634244fff5955f275bd7cc4f00d4ecdf",
-      "patches": [],
+      "importedSha256": "dbbd9ce9ff06ff7b5070226d23f09f5a953467970e3787dda4da159e5b185440",
+      "patches": [
+        "expose-completed-video-capture"
+      ],
       "destinations": [
         "public/cta-lab/js/app.js"
       ]
@@ -381,7 +383,7 @@
   "outputs": {
     "public/cta-lab/css/style.css": "66db4418eed4c5c0128b669139d126376bca4a5f164dfe48e088e92beb2a7aa0",
     "public/cta-lab/index.html": "454a6e104a37302b18bbb046de53d2304bb93338e6603c1c57c03f58eee2aea0",
-    "public/cta-lab/js/app.js": "b52eb75c7a3a282b34a393846235a0e4634244fff5955f275bd7cc4f00d4ecdf",
+    "public/cta-lab/js/app.js": "dbbd9ce9ff06ff7b5070226d23f09f5a953467970e3787dda4da159e5b185440",
     "public/cta-lab/js/core.js": "0c70adc3be6bd8fe3b932ad0711481462bac4341677040aa8de426dda097b86b",
     "public/cta-lab/js/evidence/facial.js": "dfa8c5d7ad34198e684201ce8b61f67927a481f4a3cfe7a1e83a8c84c8e1a65e",
     "public/cta-lab/js/evidence/layers.js": "acca36bd21cacca4f6981d06a3f86774a9b4e9c9cb42834d8089ab950101e762",

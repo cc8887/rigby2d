@@ -6,6 +6,8 @@ import { createRuntime } from './runtime.js';
 import * as adapter from './rigby-adapter.js';
 import { createReferenceRig, bakeReferenceMotion } from './reference-rig.js';
 import { drawMocapWorkspace } from './mocap-workspace.js';
+import { drawVideoWorkspace } from './video-workspace.js';
+import { drawCalibrationWorkspace } from './calibration-workspace.js';
 
 const open = new WeakMap();
 const row = (label, input) => h('label', {}, h('span', {}, label), input);
@@ -24,12 +26,13 @@ export function openCTAWorkspace(app) {
   if (open.has(app)) return open.get(app).focus();
   const runtime = createRuntime();
   let activePage = 'native';
+  let disposePage;
   const content = h('div', { class: 'cta-content' });
   const status = h('div', { class: 'cta-status', role: 'status', 'aria-live': 'polite' }, '所有烘焙结果使用 Rigby 原生关键帧，可保存、撤销和导出。');
   const dialog = h('dialog', { class: 'cta-dialog', 'aria-label': 'CTA 工具箱' });
   open.set(app, dialog);
   const close = () => dialog.close();
-  dialog.addEventListener('close', () => { open.delete(app); dialog.remove(); });
+  dialog.addEventListener('close', () => { disposePage?.(); open.delete(app); dialog.remove(); });
   // Keep editor shortcuts from changing the project while the modal owns focus.
   dialog.addEventListener('keydown', (e) => e.stopPropagation());
   const report = (text, error = false) => { status.textContent = text; status.dataset.error = String(error); };
@@ -50,6 +53,7 @@ export function openCTAWorkspace(app) {
       app.changed();
       app.commitHistory(false);
       report(animation ? `已生成 ${animation.name}。在主时间轴预览；Ctrl+Z 撤销。` : '已应用到当前角色。Ctrl+Z 撤销。');
+      return result;
     } catch (error) {
       if (app.doc.toSnapshot() !== before) { app.restore(before); show(activePage); }
       report(error.message, true);
@@ -63,17 +67,26 @@ export function openCTAWorkspace(app) {
     } }, label);
   };
   const tabs = h('nav', { class: 'cta-tabs', role: 'tablist', 'aria-label': 'CTA 工具类别' });
-  const pages = { native: '当前角色工具', reference: 'CTA 参考角色', mocap: '3D 动捕导入', lab: '18 阶段实验室' };
-  const show = (id) => {
+  const pages = { native: '当前角色工具', reference: 'CTA 参考角色', calibration: '视角 / 面部 / 图层', video: '视频动捕', mocap: '3D 动捕导入', lab: '18 阶段实验室' };
+  const show = (id, initialVideo) => {
+    disposePage?.(); disposePage = null;
     activePage = id;
     content.classList.toggle('cta-lab', id === 'lab');
     for (const b of tabs.children) b.setAttribute('aria-selected', String(b.dataset.page === id));
     content.replaceChildren();
     if (id === 'lab') {
       // Static assets keep all original interactions and do not share window.CTA with the editor.
-      content.append(h('iframe', { src: `${import.meta.env.BASE_URL}cta-lab/index.html`, title: 'CTA 全部 18 阶段交互实验室' }));
-      report('完整保留 18 阶段和证据说明。S18 保持原二维视频路径；清理后的世界动作可从“3D 动捕导入”烘焙到主时间轴。');
+      const frame = h('iframe', { src: `${import.meta.env.BASE_URL}cta-lab/index.html`, title: 'CTA 全部 18 阶段交互实验室' });
+      const transfer = h('button', { onclick: () => {
+        const video = frame.contentWindow?.CTA?.readVideoCapture?.();
+        if (!video) return report('请先在实验室 S18 完成视频识别。', true);
+        show('video', structuredClone(video));
+      } }, '将实验室视频动作映射到角色');
+      content.append(h('div', { class: 'cta-lab-actions' }, transfer), frame);
+      report('在“视频动捕”中可将二维视频动作烘焙到当前角色。');
     } else if (id === 'mocap') drawMocapWorkspace({app,content,report,mutate});
+    else if (id === 'video') disposePage = drawVideoWorkspace({app,content,report,mutate,runtime,initialVideo});
+    else if (id === 'calibration') drawCalibrationWorkspace({app,content,report,mutate,runtime});
     else if (id === 'reference') drawReference();
     else drawNative();
   };
@@ -158,13 +171,25 @@ export function openCTAWorkspace(app) {
     const springPreset = select(Object.keys(runtime.spring.presets).map((p) => [p, p]), 'Default');
     const springAngle = number(30, -180, 180); const springDuration = number(3, .1, 20, .1);
     const offsetX = number(20, -500, 500), offsetY = number(0, -500, 500), scale = number(1, 0, 4, .05);
+    const endBone = select([['', '单骨'], ...springBones], '');
+    const distribution = (key) => select(runtime.spring.curves.map((label, i) => [i, label]), Number(runtime.spring.settings.ChainSetting[key]));
+    const poseCurve = distribution('Root_PoseStiffness_CurveType');
+    const lengthCurve = distribution('Root_LengthStiffness_CurveType');
+    const blendCurve = distribution('Root_AnimationBlend_CurveType');
     springPreset.addEventListener('change', () => { scale.value = springPreset.value === 'Stretch' ? 1.5 : springPreset.value === 'Squash' ? .5 : 1; });
     const springCard = card('三种弹簧模式', '按当前骨骼长度模拟旋转响应，烘焙成原生旋转轨道。上游 Physics 约束仍可用于实时惯性。',
       row('骨骼', springBone), row('模式', springMode), row('预设', springPreset), row('目标旋转（度）', springAngle), row('位移目标 X', offsetX), row('位移目标 Y', offsetY), row('长度比例', scale), row('时长（秒）', springDuration),
+      row('链末骨骼', endBone), row('姿态刚度分布', poseCurve), row('长度刚度分布', lengthCurve), row('动画混合分布', blendCurve),
       button('烘焙弹簧动画', () => {
         if (!springBones.length) throw new Error('请先选择一根长度大于零的骨骼。');
-        return adapter.bakeSpringRotation(doc, { animation: 'CTA spring', bone: Number(springBone.value), duration: value(springDuration), fps: 30, mode: Number(springMode.value), preset: springPreset.value, target: value(springAngle),
-          parameters: { targetOffset: { x: value(offsetX), y: value(offsetY) }, targetScale: value(scale) } });
+        const start = Number(springBone.value), bones = [];
+        for (let i = endBone.value === '' ? start : Number(endBone.value); i !== null; i = doc.bones[i].parent) {
+          bones.unshift(i);
+          if (i === start) break;
+        }
+        if (bones[0] !== start || bones.some(i => doc.bones[i].length <= 0)) throw new Error('请选择当前骨骼的后代作为链末，链中骨骼长度必须大于零。');
+        return adapter.bakeSpringRotation(doc, { animation: 'CTA spring', bones, duration: value(springDuration), fps: 30, mode: Number(springMode.value), preset: springPreset.value, target: value(springAngle),
+          parameters: { targetOffset: { x: value(offsetX), y: value(offsetY) }, targetScale: value(scale), poseCurve: Number(poseCurve.value), lengthCurve: Number(lengthCurve.value), blendCurve: Number(blendCurve.value) } });
       }));
 
     const tolerance = number(.1, 0, 20, .01);

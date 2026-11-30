@@ -11,8 +11,9 @@
 .cta-dialog button[aria-selected="true"], .cta-dialog button.cta-primary { color: #08271d; background: #81d8b3; border-color: #81d8b3; }
 .cta-dialog button:disabled { opacity: .45; cursor: default; }
 .cta-content { flex: 1; min-height: 0; overflow: auto; padding: 22px; }
-.cta-content.cta-lab { padding: 0; overflow: hidden; }
-.cta-content iframe { display: block; width: 100%; height: 100%; border: 0; background: #070a0e; }
+.cta-content.cta-lab { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.cta-lab-actions { padding: 6px 22px; background: #10171e; }
+.cta-content iframe { display: block; width: 100%; flex: 1; min-height: 0; border: 0; background: #070a0e; }
 .cta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 18px; align-items: start; }
 .cta-card { padding: 18px; border: 1px solid #31404c; border-radius: 8px; background: #1a242d; min-width: 0; }
 .cta-card h3 { margin: 0 0 10px; font-size: 15px; color: #a7e5cc; }
@@ -20,7 +21,8 @@
 .cta-card label { display: flex; gap: 10px; justify-content: space-between; align-items: center; margin: 10px 0; font-size: 12px; }
 .cta-card input[type="number"] { width: 90px; }
 .cta-card select { max-width: 70%; min-width: 130px; }
-.cta-card input, .cta-card select { color: #e1edf3; background: #101920; border: 1px solid #40535f; padding: 5px; border-radius: 4px; font: inherit; }
+.cta-card input, .cta-card select, .cta-card textarea { color: #e1edf3; background: #101920; border: 1px solid #40535f; padding: 5px; border-radius: 4px; font: inherit; }
+.cta-card textarea { width: 100%; box-sizing: border-box; resize: vertical; font: 12px/1.5 monospace; }
 .cta-card input[type="checkbox"] { accent-color: #81d8b3; }
 .cta-card button { margin-top: 8px; }
 .cta-card canvas { width: 100%; height: 150px; display: block; background: #101920; border: 1px solid #40535f; border-radius: 5px; touch-action: none; }

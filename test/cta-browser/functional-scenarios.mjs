@@ -305,7 +305,10 @@ export async function runFunctionalScenarios({ page, baseURL, outputDir }) {
       const ikBefore = await canvas.evaluate(() => ({ ...window.CTA.stages.IK_STATE.targetL }));
       const from = await coordinates(ikBefore.x, ikBefore.y), to = await coordinates(250, 275);
       await page.mouse.move(from.x, from.y); await page.mouse.down(); await page.mouse.move(to.x, to.y, { steps: 6 }); await page.mouse.up();
-      const ikAfter = await canvas.evaluate(() => ({ ...window.CTA.stages.IK_STATE.targetL })); assert.ok(Math.abs(ikAfter.x - 250) < 1 && Math.abs(ikAfter.y - 275) < 1);
+      const ikAfter = await canvas.evaluate(() => ({ ...window.CTA.stages.IK_STATE.targetL }));
+      const box = await canvas.boundingBox();
+      assert.ok(Math.abs(ikAfter.x - 250) < 960 / box.width * 1.5 && Math.abs(ikAfter.y - 275) < 640 / box.height * 1.5,
+        `IK pointer did not reach the expected canvas coordinates: ${JSON.stringify(ikAfter)}`);
       await frame.locator('.stage-btn[data-id="s16"]').click(); await waitRender(frame);
       const a = await coordinates(120, 270), b = await coordinates(360, 180), c = await coordinates(700, 310);
       await page.mouse.move(a.x, a.y); await page.mouse.down(); await page.mouse.move(b.x, b.y, { steps: 5 }); await page.mouse.move(c.x, c.y, { steps: 5 }); await page.mouse.up();

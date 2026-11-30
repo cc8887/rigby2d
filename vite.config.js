@@ -39,7 +39,7 @@ export default defineConfig({
   resolve: { alias: { '@demo-sources': demoSources } },
   plugins: [pyodideAssets()],
   worker: { format: 'es' },
-  server: { port: 1420, strictPort: true, watch: { ignored: ['**/src-tauri/**'] } },
+  server: { port: 1420, strictPort: true, watch: { ignored: ['**/src-tauri/**', '**/test/cta-browser/reports/**'] } },
   envPrefix: ['VITE_', 'TAURI_ENV_'],
   build: {
     target: 'es2021',
