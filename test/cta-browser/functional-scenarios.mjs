@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { dismissEditorStartup } from '../../scripts/cta-browser-runtime.mjs';
 
 export const IGNORED_CONSOLE_ERRORS = [
   { text: 'Failed to load resource', url: /https:\/\/(?:gc\.zgo\.at|rigby2d\.goatcounter\.com)\//,
@@ -141,7 +142,7 @@ export async function runFunctionalScenarios({ page, baseURL, outputDir }) {
     await check('01 editor and toolbox lifecycle through the Scripts menu', async () => {
       await page.goto(baseURL);
       await page.waitForFunction(() => Boolean(window.rigby?.app), null, { timeout: 20_000 });
-      const welcome = page.locator('.welcome .dialog-close'); await welcome.waitFor({ timeout: 15_000 }); await welcome.click();
+      await dismissEditorStartup(page);
       for (let cycle = 0; cycle < 2; cycle++) { await open(); assert.equal(await page.locator('.cta-dialog').count(), 1); await close(); }
       await open(); return { openedAndClosed: 2, openDialogs: await page.locator('.cta-dialog').count() };
     });

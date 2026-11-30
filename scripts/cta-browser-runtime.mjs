@@ -23,6 +23,14 @@ async function freePort() {
   });
 }
 
+export async function dismissEditorStartup(page) {
+  const tour = page.locator('.wn-skip');
+  const welcome = page.locator('.welcome .dialog-close');
+  await tour.or(welcome).waitFor({ timeout: 15_000 });
+  if (await tour.isVisible()) await tour.click();
+  await welcome.click({ timeout: 15_000 });
+}
+
 /** Own an isolated Vite server and headless browser, or reuse an explicit --url. */
 export async function withBrowser(options = {}, action) {
   const outputDir = path.resolve(options.outputDir ?? path.join(ROOT, 'test/cta-browser/reports/functional'));

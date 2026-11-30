@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { ROOT, withBrowser } from './cta-browser-runtime.mjs';
+import { dismissEditorStartup, ROOT, withBrowser } from './cta-browser-runtime.mjs';
 
 const args = process.argv.slice(2);
 if (args.length && (args.length !== 2 || args[0] !== '--video')) throw new Error('Usage: node scripts/check-cta-native-workflows.mjs [--video FILE]');
@@ -37,7 +37,7 @@ await withBrowser({ outputDir }, async ({ page, baseURL }) => {
       slots: doc.slots.map(s => ({ name: s.name, types: s.attachments.map(a => a.type) })) };
   });
   await page.goto(baseURL);
-  await page.locator('.welcome .dialog-close').click();
+  await dismissEditorStartup(page);
   await open();
   await tab('CTA 参考角色');
   await dialog.getByLabel('网格间距', { exact: true }).fill('30');
