@@ -290,6 +290,7 @@ export function bakeBonePath(sk, options) {
   const parent = sk.bones[bone].parent;
   const keys = times.map((time) => {
     let progress = wave.ease(options.easing ?? options.ease ?? 'TT_LINEAR', Math.min(1, time / duration));
+    if (options.wave) progress = (wave.waveform(progress, options.wave).value + 1) / 2;
     if (options.reverse) progress = 1 - progress;
     const point = wave.samplePath(path, progress);
     let local = [point.x, point.y];

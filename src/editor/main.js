@@ -36,7 +36,7 @@ import { uiIcon } from './ui.js';
 import * as log from './log.js';
 import { toggleLogWindow, windowOpen as logOpen } from './logwindow.js';
 import { Scripts } from './scripting/scriptui.js';
-import { ctaMenuItems } from '../extensions/cta/editor.js';
+import { ctaCommand } from '../extensions/cta/editor.js';
 import { createTutorials } from './tutorials/index.js';
 import { openAiConnect } from './aiconnect.js';
 import { installPanelSync } from './panelsync.js';
@@ -114,6 +114,7 @@ function menus() {
       submenuItem(t('New'), [
         { label: t('Game project'), action: () => app.newDocument('game') },
         { label: t('Film project'), action: () => app.newDocument('film') },
+        ctaCommand(app, 'reference'),
         { label: t('Scene (several characters)'), action: () => newScene(app) },
       ]),
       { label: t('Open…'), shortcut: 'Ctrl+O', title: t('Open a .rigby work file, or import a skeleton .json / .skel'), action: () => app.openDialog() },
@@ -129,11 +130,14 @@ function menus() {
         { label: t('PSD…'), action: () => app.importPsd() },
         { label: t('Aseprite…'), title: t('Each layer becomes a part; frames and tags become animations that swap its pictures'), action: () => app.importAseprite() },
         { label: t('SVG…'), title: t('An Inkscape, Affinity or Illustrator drawing: each layer becomes a part, placed where it was drawn'), action: () => app.importSvg() },
+        ctaCommand(app, 'video'),
+        ctaCommand(app, 'mocap'),
         { label: t('PNG images…'), action: () => app.importImages() },
         ...(has(app, 'audio') ? [{ label: t('Audio…'), action: () => app.importAudio() }] : []),
         'separator',
         { label: t('Check a skeleton file…'), title: t('What a skeleton .json or .skel holds, and how it carries over to Rigby2D'), action: () => openMigrationCheck(app) },
       ]),
+      ctaCommand(app, 'calibration'),
       { label: t('AutoRig artwork…'), action: () => openAutoRig(app) },
       { label: t('Retarget animations…'), title: t('Copy animations from another character onto this one'), action: () => openRetarget(app) },
       'separator',
@@ -174,6 +178,7 @@ function menus() {
       { label: t('Key all transforms of the selection'), shortcut: sc('key.transforms'), action: () => edit.keyTransforms(app) },
       { label: t('Key everything shown'), shortcut: sc('key.shown'), action: () => edit.keyShown(app) },
       'separator',
+      ctaCommand(app, 'optimize'),
       { label: t('Cut keys'), shortcut: sc('edit.cutKeys'), disabled: !app.selectedKeys.size, action: () => cutSelectedKeys(app) },
       { label: t('Copy keys'), shortcut: sc('edit.copyKeys'), disabled: !app.selectedKeys.size, action: () => copySelectedKeys(app) },
       { label: t('Paste keys'), shortcut: sc('edit.pasteKeys'), action: () => pasteKeys(app) },
@@ -353,7 +358,7 @@ function menus() {
       { label: t('Zoom to 100%'), shortcut: sc('view.actual'), action: () => zoomActual() },
       // The renderer and the shortcut preset are in Preferences (Interface, Keyboard).
     ],
-    Scripts: [...scripts.menu(), 'separator', ...ctaMenuItems(app)],
+    Scripts: [...scripts.menu(), 'separator', ctaCommand(app, 'toolbox')],
     Help: [
       // Four groups: what's new, learning, the community and problems, then Rigby2D itself.
       { label: t("What's new in {version}…", { version: TOUR_RELEASE }), action: whatsNew },

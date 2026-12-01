@@ -153,17 +153,23 @@ export function createReferenceRig(options = {}) {
     texture: { width, height, shapes: copy(mesh.shapes ?? runtime.mesh.buildCharacterShapes()) } };
 }
 
-function referenceContext(doc, runtime) {
+export function referenceContext(doc, runtime) {
   const reference = doc.extra?.cta?.reference;
   if (reference?.version !== VERSION) throw new TypeError('document is not a supported CTA reference rig');
   const slot = doc.slotIndex(reference.slotName);
   const attachment = slot === null ? null : doc.attachment(slot, reference.attachmentName, null);
   if (!attachment?.weights || attachment.weights.length !== reference.sourceMesh.verts.length) throw new TypeError('reference mesh topology changed; create a new reference rig before baking');
+  const original = reference.sourceMesh;
+  if (attachment.triangles.length !== original.tris.length * 3 || original.tris.some(([a,b,c], t) =>
+      attachment.triangles[t*3] !== a || attachment.triangles[t*3+1] !== c || attachment.triangles[t*3+2] !== b)) {
+    throw new TypeError('reference mesh triangle correspondence changed');
+  }
   const root = doc.boneIndex(reference.rootName);
   if (root === null || doc.bones[root].parent !== null) throw new TypeError('reference root bone is missing or reparented');
+  const targetName = name => Object.hasOwn(reference.boneNames ?? {}, name) ? reference.boneNames[name] : name;
   const indices = runtime.skin.BONES.map((bone) => {
-    const index = doc.boneIndex(bone.n);
-    const expectedParent = bone.p ? doc.boneIndex(bone.p) : root;
+    const index = doc.boneIndex(targetName(bone.n));
+    const expectedParent = bone.p ? doc.boneIndex(targetName(bone.p)) : root;
     if (index === null || doc.bones[index].parent !== expectedParent) throw new TypeError(`reference bone '${bone.n}' is missing or reparented`);
     return index;
   });

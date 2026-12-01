@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Bottom panel: animation list, transport controls and the dopesheet (the graph editor is graph.js).
 
+import { ctaCommand } from '../extensions/cta/editor.js';
 import { has, timecode } from './workspaces.js';
 import { Animation } from '../core/animation.js';
 import { listConstraints } from '../core/constraintdata.js';
@@ -1622,6 +1623,7 @@ function rulerMenu(app, x, y, frame, framesPerPx = 1) {
     { label: t('Select the keys at frame {frame}', { frame }), action: () => selectKeysAt(app, frame) },
     { label: t('Select every key shown'), action: () => selectKeysAt(app, null) },
     'separator',
+    ctaCommand(app, 'optimize'),
     { label: t('Insert a frame after frame {frame}', { frame }), title: t('Every key after it moves one frame later; the animation grows'), action: () => insertFrames(app, frame, 1) },
     { label: t('Insert frames…'), action: async () => insertFrames(app, frame, await askFrames(t('Insert how many frames after frame {frame}?', { frame }))) },
     { label: t('Delete the frame after frame {frame}', { frame }), title: t('Keys on it are removed and later keys move one frame back'), action: () => deleteFrames(app, frame, 1) },

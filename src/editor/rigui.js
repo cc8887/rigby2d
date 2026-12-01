@@ -189,7 +189,12 @@ export function openAutoRig(app) {
 
 /** File ▸ Retarget animations: pick another character's project and bring its animations over. */
 export async function openRetarget(app) {
-  const picked = await app.guard(() => platform.pickProject());
+  const picked = await app.guard(async () => {
+    if (platform.isDesktop) return platform.pickProject();
+    const [file] = await platform.pickImportFiles(t('Source character'), ['rigby', 'json', 'skel'], false);
+    if (!file) return null;
+    return { path: file.name, fs: platform.memoryFs([new File([file.bytes], file.name)]) };
+  });
   if (!picked) return;
   let source;
   try {
@@ -211,11 +216,27 @@ export async function openRetarget(app) {
   const choice = { animations: new Set([source.animations[0].name]), mode: 'relative', scale: null, mapping: {}, replace: false };
   const target = app.doc;
 
-  const run = () => {
+  const templates = [['100001', t('Humanoid')], ['200001', t('Quadruped')]];
+  let useTemplates = false, sourceTemplate = '100001', targetTemplate = '100001';
+
+  const templateSelect = (label, value, onChange) => {
+    const input = select(templates, value, onChange);
+    input.setAttribute('aria-label', label);
+    return input;
+  };
+
+  const run = async () => {
+    if (app.doc !== target) return close();
     app.commitHistory(false);
     const before = target.toSnapshot();
     try {
-      const reports = [...choice.animations].map((n) => retarget(source, n, target, { mode: choice.mode, scale: choice.scale ?? undefined, mapping: choice.mapping, replace: choice.replace }).report);
+      let scale = choice.scale ?? undefined;
+      if (useTemplates) {
+        const { createRuntime } = await import('../extensions/cta/runtime.js');
+        if (!body.isConnected || app.doc !== target) return;
+        scale = createRuntime().skin.retargetMotion({}, Number(sourceTemplate), Number(targetTemplate)).scale;
+      }
+      const reports = [...choice.animations].map((n) => retarget(source, n, target, { mode: choice.mode, scale, mapping: choice.mapping, replace: choice.replace }).report);
       for (const r of reports) for (const s of r.skipped) log.info(`${r.animation}: skipped ${s}`, { source: 'retarget' });
       app.anim = target.animations.findIndex((a) => a.name === reports.at(-1).animation);
       app.mode = Mode.Animate;
@@ -292,7 +313,11 @@ export async function openRetarget(app) {
               (v) => (choice.mode = v),
             ),
           ),
-          ...fieldRow(
+          ...fieldRow('', checkbox(t('Scale by FreeBone leg length'), useTemplates, on => { useTemplates = on; draw(); })),
+          ...(useTemplates ? [
+            ...fieldRow(t('Source template'), templateSelect(t('Source template'), sourceTemplate, value => { sourceTemplate = value; })),
+            ...fieldRow(t('Target template'), templateSelect(t('Target template'), targetTemplate, value => { targetTemplate = value; })),
+          ] : fieldRow(
             t('Movement scale'),
             h('input', {
               type: 'number',
@@ -303,7 +328,7 @@ export async function openRetarget(app) {
               onchange: (e) => (choice.scale = Number(e.target.value) > 0 ? Number(e.target.value) : null),
             }),
             h('span', { class: 'ui-field-label' }, t('auto {scale}', { scale: auto.toFixed(2) })),
-          ),
+          )),
           ...(clash.length ? fieldRow('', checkbox(t('Replace {names}', { names: clash.join(', ') }), choice.replace, (on) => ((choice.replace = on), draw()))) : []),
         ),
       ),

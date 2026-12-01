@@ -56,7 +56,7 @@ export async function withBrowser(options = {}, action) {
     }
     const { chromium } = await playwright();
     browser = await chromium.launch({ headless: options.headless !== false, ...(process.env.CTA_CHROMIUM_EXECUTABLE ? { executablePath: process.env.CTA_CHROMIUM_EXECUTABLE } : {}) });
-    const page = await browser.newPage({ viewport: { width: 1600, height: 1050 }, acceptDownloads: true });
+    const page = await browser.newPage({ locale: options.locale ?? 'en-US', viewport: { width: 1600, height: 1050 }, acceptDownloads: true });
     return await action({ browser, page, baseURL: new URL(baseURL).href, outputDir });
   } finally {
     if (browser) await browser.close();

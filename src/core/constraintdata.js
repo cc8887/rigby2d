@@ -135,6 +135,24 @@ function rawConstraints(sk) {
 /** Updates constraint references after a bone is renamed. */
 export function renameBoneRefs(sk, from, to) {
   renameFilmBone(sk, from, to);
+  const cta = sk.extra?.cta;
+  const reference = cta?.reference;
+  if (reference?.version === 1) {
+    // Legacy reference rigs used their original template bone names implicitly.
+    reference.boneNames ??= Object.fromEntries(sk.bones.map(b => [b.name, b.name]));
+    for (const [role, target] of Object.entries(reference.boneNames)) {
+      if (target === from) reference.boneNames[role] = to;
+    }
+    if (reference.rootName === from) reference.rootName = to;
+  }
+  for (const profile of Object.values(cta?.profiles ?? {})) {
+    for (const mapping of Object.values(profile?.bones ?? {})) if (mapping?.bone === from) mapping.bone = to;
+    for (const role of Object.keys(profile?.mapping ?? {})) if (profile.mapping[role] === from) profile.mapping[role] = to;
+  }
+  for (const animation of sk.animations) {
+    const mapping = animation.extra?.mocap?.mapping;
+    for (const role of Object.keys(mapping ?? {})) if (mapping[role] === from) mapping[role] = to;
+  }
   for (const set of [sk.hidden, sk.locked]) if (set) set.bones = set.bones.map((n) => (n === from ? to : n));
   for (const c of rawConstraints(sk)) {
     const d = c.data;
@@ -147,6 +165,17 @@ export function renameBoneRefs(sk, from, to) {
 /** Updates constraint references (and per-slot attachment keys) after a slot is renamed. */
 export function renameSlotRefs(sk, from, to) {
   renameFilmSlot(sk, from, to);
+  const cta = sk.extra?.cta;
+  if (cta?.reference?.slotName === from) cta.reference.slotName = to;
+  for (const profile of Object.values(cta?.profiles ?? {})) {
+    for (const targets of Object.values(profile?.morphs ?? {})) {
+      for (const target of targets) if (target.slot === from) target.slot = to;
+    }
+    for (const view of Object.values(profile?.views ?? {})) if (Object.hasOwn(view, from)) {
+      Object.defineProperty(view, to, { value: view[from], enumerable: true, writable: true, configurable: true });
+      delete view[from];
+    }
+  }
   for (const set of [sk.hidden, sk.locked]) if (set) set.slots = set.slots.map((n) => (n === from ? to : n));
   // Attachment keys kept per slot name (image sequence keys).
   for (const a of sk.animations) {

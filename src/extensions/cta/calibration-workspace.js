@@ -1,53 +1,56 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
+import { row as label, card, actionButton } from './workspace-ui.js';
+import { t } from '../../editor/i18n.js';
 import { h } from '../../editor/widgets.js';
-import { bakeFacialProfile, bakeViewProfile, loadProfile, saveProfile } from './profiles.js';
+import { VISEMES } from '../../core/lipsync.js';
+import { bakeFacialProfile, loadProfile, saveProfile } from './profiles.js';
+import { animateView } from './operations.js';
 import { addLayerMask } from './rigby-adapter.js';
 import { applyLayerCalibration, bakeViewTransition, createLayerPatch } from './calibration-tools.js';
 
-const label = (name, field) => h('label', {}, h('span', {}, name), field);
 const select = (entries) => h('select', {}, entries.map(([value, name]) => h('option', { value }, name)));
 const editor = (name, data) => h('textarea', { rows: 6, spellcheck: false, 'aria-label': name }, JSON.stringify(data, null, 2));
 const write = (input, data) => { input.value = JSON.stringify(data, null, 2); };
 const read = (input) => {
   try { return JSON.parse(input.value); }
-  catch { throw new Error(`${input.getAttribute('aria-label')}不是有效的 JSON。`); }
+  catch { throw new Error(t('{field} must contain valid JSON.', { field: input.getAttribute('aria-label') })); }
 };
-const card = (title, ...children) => h('section', { class: 'cta-card' }, h('h3', {}, title), children);
 
-export function drawCalibrationWorkspace({ app, content, report, mutate, runtime }) {
+export function drawCalibrationWorkspace({ app, content, report, mutate, runtime, tool, selection }) {
   const doc = app.doc, slots = doc.slots.map(slot => [slot.name, slot.name]);
-  const profileName = h('input', { type: 'text', value: '角色标定', maxLength: 120 });
-  const settings = editor('角色配置 JSON', { version: 1, level: 26, views: {}, bones: {}, morphs: {} });
-  const saved = select([['', '选择项目中的配置']]);
+  const profileName = h('input', { type: 'text', value: t('Character profile'), maxLength: 120 });
+  const settings = editor(t('Character profile JSON'), { version: 1, level: 26, views: {}, bones: {}, morphs: {} });
+  const saved = select([['', t('Choose a saved profile')]]);
   function refresh() {
     const names = Object.keys(doc.extra.cta?.profiles ?? {});
-    saved.replaceChildren(h('option', { value: '' }, '选择项目中的配置'), ...names.map(name => h('option', { value: name }, name)));
+    saved.replaceChildren(h('option', { value: '' }, t('Choose a saved profile')), ...names.map(name => h('option', { value: name }, name)));
     if (names.includes(profileName.value.trim())) saved.value = profileName.value.trim();
   }
-  function check() { if (doc !== app.doc) throw new Error('角色已切换，请重新打开标定。'); }
-  const action = (caption, callback) => h('button', { onclick: () => {
+  function check() { if (doc !== app.doc) throw new Error(t('The character changed. Open calibration again.')); }
+  const action = (caption, callback) => actionButton(caption, () => {
     try { check(); callback(); } catch (error) { report(error.message, true); }
-  } }, caption);
+  });
   const apply = (caption, callback) => action(caption, () => mutate(callback));
   const edit = (callback) => {
     // Temporary edits become project data only through the validated save action.
     const proposed = read(settings);
-    if (!proposed || Array.isArray(proposed) || typeof proposed !== 'object') throw new Error('角色配置必须是 JSON 对象。');
+    if (!proposed || Array.isArray(proposed) || typeof proposed !== 'object') throw new Error(t('The profile must be a JSON object.'));
     callback(proposed);
     write(settings, proposed);
+    report(t('Mapping updated. Save the profile to keep it.'));
   };
-  const load = action('载入配置', () => {
+  const load = action(t('Load profile'), () => {
     write(settings, loadProfile(doc, saved.value)); profileName.value = saved.value;
-    report(`已载入 ${saved.value}。`);
+    report(t('Loaded {name}.', { name: saved.value }));
   });
-  const save = action('保存角色配置', () => {
+  const save = action(t('Save profile'), () => {
     const profile = read(settings);
     const result = mutate(() => saveProfile(doc, profileName.value.trim(), profile));
     if (result) refresh();
   });
   refresh();
 
-  const level = select([['26', '26 视角'], ['10', '10 视角'], ['6', '6 视角']]);
+  const level = select([['26', t('26 views')], ['10', t('10 views')], ['6', t('6 views')]]);
   const angle = select([]), viewSlot = select(slots), viewAttachment = select([]);
   function refreshAngles() {
     const index = [26, 10, 6].indexOf(Number(level.value));
@@ -56,14 +59,32 @@ export function drawCalibrationWorkspace({ app, content, report, mutate, runtime
   function refreshAttachments() {
     const slot = doc.slotIndex(viewSlot.value);
     const names = new Set(slot === null ? [] : [...doc.skinAttachments(slot, doc.skin), ...doc.slots[slot].attachments].map(asset => asset.name));
-    viewAttachment.replaceChildren(h('option', { value: 'hide' }, '隐藏图层'), ...Array.from(names, name => h('option', { value: `asset:${name}` }, name)));
+    viewAttachment.replaceChildren(h('option', { value: 'hide' }, t('Hide slot')), ...Array.from(names, name => h('option', { value: `asset:${name}` }, name)));
   }
   level.onchange = refreshAngles; viewSlot.onchange = refreshAttachments;
+  if (selection.slot !== undefined) viewSlot.value = doc.slots[selection.slot].name;
   refreshAngles(); refreshAttachments();
-  const viewFrames = editor('视角关键帧 JSON', [{ time: 0, yaw: 0, pitch: 0 }, { time: 1, yaw: 45, pitch: 0 }]);
-  const addView = action('添加视角映射', () => edit(data => {
-    if (!viewSlot.value || !angle.value) throw new Error('请选择视角与目标图层。');
-    if (data.level !== Number(level.value) && Object.keys(data.views ?? {}).length) throw new Error('配置已有其他级别的视角映射，请先清空 views。');
+  const viewFrames = editor(t('View keyframes JSON'), [{ time: 0, yaw: 0, pitch: 0 }, { time: 1, yaw: 45, pitch: 0 }]);
+  const numeric = (value = 0, min, max) => h('input', { type: 'number', value, min, max, step: 'any' });
+  function keyFields(frames, axes) {
+    const time = numeric(0, 0);
+    const controls = axes.map(([key, caption, min, max]) => ({ key, caption, input: numeric(0, min, max) }));
+    return [
+      label(t('Time (seconds)'), time), ...controls.map(({ caption, input }) => label(caption, input)),
+      action(t('Set keyframe'), () => {
+        if (![time, ...controls.map(c => c.input)].every(input => input.checkValidity() && Number.isFinite(input.valueAsNumber)))
+          throw new Error(t('Enter a number within the allowed range.'));
+        const keys = read(frames);
+        const frame = { ...keys.find(k => k.time === time.valueAsNumber), time: time.valueAsNumber };
+        for (const { key, input } of controls) frame[key] = input.valueAsNumber;
+        write(frames, [...keys.filter(k => k.time !== frame.time), frame].sort((a, b) => a.time - b.time));
+        report(t('Keyframe set at {time} s.', { time: frame.time }));
+      }),
+    ];
+  }
+  const addView = action(t('Add view mapping'), () => edit(data => {
+    if (!viewSlot.value || !angle.value) throw new Error(t('Select a view and a slot.'));
+    if (data.level !== Number(level.value) && Object.keys(data.views ?? {}).length) throw new Error(t('Clear existing views before changing the view count.'));
     data.level = Number(level.value);
     data.views ??= {};
     const mapping = { ...(data.views[angle.value] ?? {}), [viewSlot.value]: viewAttachment.value === 'hide' ? null : viewAttachment.value.slice(6) };
@@ -72,63 +93,116 @@ export function drawCalibrationWorkspace({ app, content, report, mutate, runtime
 
   const faceChannel = select(Array.from({ length: 12 }, (_, i) => { const name = `bone_${String(i + 1).padStart(2, '0')}`; return [name, name]; }));
   const faceBone = select(doc.bones.map(bone => [bone.name, bone.name]));
+  if (selection.bone !== undefined) faceBone.value = doc.bones[selection.bone].name;
   const degrees = h('input', { type: 'number', value: 20, step: .1 });
-  const faceFrames = editor('面部关键帧 JSON', [{ time: 0, x: 0, y: 0 }, { time: .5, x: 1, y: 0 }, { time: 1, x: 0, y: 0 }]);
-  const addFace = action('添加面部骨骼映射', () => edit(data => {
-    if (!faceBone.value || !Number.isFinite(degrees.valueAsNumber)) throw new Error('请选择骨骼并填写有限旋转值。');
+  const faceFrames = editor(t('Face keyframes JSON'), [{ time: 0, x: 0, y: 0 }, { time: .5, x: 1, y: 0 }, { time: 1, x: 0, y: 0 }]);
+  const addFace = action(t('Map facial bone'), () => edit(data => {
+    if (!faceBone.value || !Number.isFinite(degrees.valueAsNumber)) throw new Error(t('Select a bone and enter a finite rotation.'));
     data.bones = { ...data.bones, [faceChannel.value]: { bone: faceBone.value, rotate: degrees.valueAsNumber } };
   }));
 
-  const transition = editor('跨视角 FFD JSON', { slot: slots[0]?.[0] ?? '', attachment: doc.slots[0]?.attachment ?? '',
+  const mouthShape = select(VISEMES.map(name => [name, name]));
+  const strength = h('input', { type: 'number', value: 100, min: -100, max: 100 });
+  const controlName = h('input', { type: 'text', maxLength: 120 });
+  const mapChannel = (group, key) => edit(data => {
+    const channel = faceChannel.value;
+    if (!data.bones?.[channel]) throw new Error(t('Map the facial bone first.'));
+    const amount = strength.valueAsNumber;
+    if (!key || !strength.checkValidity() || !Number.isFinite(amount)) throw new Error(t('Enter a name and a valid strength.'));
+    data[group] ??= {};
+    const entry = { ...(Object.hasOwn(data[group], key) ? data[group][key] : {}), [channel]: amount };
+    Object.defineProperty(data[group], key, { value: entry, writable: true, enumerable: true, configurable: true });
+  });
+  const transition = editor(t('View transition JSON'), { slot: slots[0]?.[0] ?? '', attachment: doc.slots[0]?.attachment ?? '',
     from: { angle: 'C0', points: [] }, to: { angle: 'C45', points: [] },
     lattice: { cols: 1, rows: 1, box: { x0: -50, y0: 0, x1: 50, y1: 100 } }, frames: 5, fps: 30, startTime: 0 });
+  const combineTransition = h('input', { type: 'checkbox' });
   const useCurrent = h('input', { type: 'checkbox' });
-  const layers = editor('图层规则 JSON', { parts: {}, angles: {}, frames: [{ time: 0, yaw: 0, pitch: 0 }, { time: 1, yaw: 30, pitch: 0 }] });
+  const layers = editor(t('Layer rules JSON'), { parts: {}, angles: {}, frames: [{ time: 0, yaw: 0, pitch: 0 }, { time: 1, yaw: 30, pitch: 0 }] });
   const layerSlot = select(slots);
   const layerPart = select(Object.values(runtime.skin.SPRITE_ANGLE_TABLE).map(part => [part.name, part.name]));
-  const addLayer = action('添加部位映射', () => {
-    if (!layerSlot.value || !layerPart.value) throw new Error('请选择图层和标准部位。');
+  const addLayer = action(t('Map body part'), () => {
+    if (!layerSlot.value || !layerPart.value) throw new Error(t('Choose a slot and a body part.'));
     const data = read(layers);
     data.parts = { ...data.parts, [layerSlot.value]: layerPart.value };
     write(layers, data);
+    report(t('Mapped {slot} to {part}.', { slot: layerSlot.value, part: layerPart.value }));
   });
-  const patch = editor('补片资源 JSON', { pair: runtime.layerorder.partPairs[0], attachments: {} });
-  const maskSlot = select(slots), maskEnd = select([['', '到最后一个图层'], ...slots]);
-  const mask = editor('遮罩顶点 JSON', [[-20, 0], [20, 0], [20, 40], [-20, 40]]);
+  const patch = editor(t('Patch assets JSON'), { pair: runtime.layerorder.partPairs[0], attachments: {} });
+  const partNames = new Map(Object.values(runtime.skin.SPRITE_ANGLE_TABLE).map(part => [String(runtime.layerorder.partId(part.name)), part.name]));
+  const pair = select(runtime.layerorder.partPairs.map(id => [id, id.split('_').map(part => partNames.get(part) ?? part).join(' / ')]));
+  const patchSlot = select(slots), patchAsset = select([]);
+  function refreshPatch() {
+    const index = doc.slotIndex(patchSlot.value);
+    const assets = index === null ? [] : [...doc.slots[index].attachments, ...doc.skinAttachments(index, doc.skin)];
+    const names = new Set(assets.map(a => a.name).filter(name => ['mesh', 'region'].includes(doc.attachment(index, name, doc.skin)?.type)));
+    patchAsset.replaceChildren(...Array.from(names, name => h('option', { value: name }, name)));
+  }
+  if (selection.slot !== undefined) patchSlot.value = doc.slots[selection.slot].name;
+  patchSlot.onchange = refreshPatch;
+  refreshPatch();
+  const mapPatch = action(t('Map patch artwork'), () => {
+    if (!patchAsset.value) throw new Error(t('Select patch artwork first.'));
+    const data = read(patch);
+    write(patch, { ...data, pair: pair.value, attachments: { ...data.attachments, [patchSlot.value]: patchAsset.value } });
+    report(t('Mapped {slot} to {part}.', { slot: patchSlot.value, part: patchAsset.value }));
+  });
+  const maskSlot = select(slots), maskEnd = select([['', t('Through last slot')], ...slots]);
+  const mask = editor(t('Mask vertices JSON'), [[-20, 0], [20, 0], [20, 40], [-20, 40]]);
+  if (selection.slot !== undefined) layerSlot.value = maskSlot.value = doc.slots[selection.slot].name;
   const maskName = h('input', { type: 'text', value: 'CTA mask', maxLength: 120 });
 
-  content.append(h('div', { class: 'cta-grid' },
-    card('项目角色配置', label('配置名称', profileName), label('已保存配置', saved), load,
-      h('p', {}, '可用下方工具添加映射。网格 Morph 的逐顶点位移可直接填入 morphs。'), settings, save),
-    card('视角与附件', label('视角级别', level), label('视角', angle), label('图层', viewSlot), label('附件', viewAttachment), addView,
-      h('p', {}, '按秒填写 yaw / pitch。每个经过的视角需要配置附件。'), viewFrames,
-      apply('烘焙视角附件', () => bakeViewProfile(doc, { profile: read(settings), frames: read(viewFrames) }))),
-    card('面部通道', label('通道', faceChannel), label('目标骨骼', faceBone), label('通道满值旋转（度）', degrees), addFace,
-      h('p', {}, '按秒填写 x / y，范围 −1 到 1。也可在配置中填写位移、缩放与 Morph。'), faceFrames,
-      action('烘焙面部动作', () => {
+  const profileCards = [
+    card(t('Saved character profile'), label(t('Profile name'), profileName), label(t('Saved profiles'), saved), load,
+      h('p', {}, t('Map controls below or edit per-vertex offsets in morphs.')), settings, save),
+    card(t('Views and attachments'), label(t('View count'), level), label(t('View direction'), angle), label(t('Slot'), viewSlot), label(t('Attachment'), viewAttachment), addView,
+      h('p', {}, t('Map each view in the sequence to an attachment.')),
+      keyFields(viewFrames, [['yaw', t('Yaw (degrees)'), -180, 180], ['pitch', t('Pitch (degrees)'), -90, 90]]), viewFrames, label(t('Include mesh transition'), combineTransition),
+      apply(t('Bake view changes'), () => animateView(doc, { profile: read(settings), frames: read(viewFrames),
+        transition: combineTransition.checked ? read(transition) : undefined }))),
+    card(t('Facial channels'), label(t('Channel'), faceChannel), label(t('Target bone'), faceBone), label(t('Rotation at full strength (degrees)'), degrees), addFace,
+      keyFields(faceFrames, [['x', 'X', -1, 1], ['y', 'Y', -1, 1]]), faceFrames,
+      action(t('Bake face motion'), () => {
         const result = mutate(() => bakeFacialProfile(doc, { profile: read(settings), frames: read(faceFrames) }));
-        if (result?.report.unmapped.length) report(`已生成 ${result.animation.name}。未映射通道：${result.report.unmapped.join('、')}。`);
+        if (result?.report.unmapped.length) report(t('Created {name}. Unmapped channels: {channels}.', { name: result.animation.name, channels: result.report.unmapped.join(', ') }));
       })),
-    card('跨视角 FFD', h('p', {}, '为同一目标网格提供两个视角的对应晶格位移，按行排列各控制点的 x / y。'), transition,
-      label('写入当前视角动画', useCurrent),
-      apply('烘焙跨视角 FFD', () => {
+    card(t('Lip-sync mapping'), label(t('Viseme'), mouthShape), label(t('Channel strength (%)'), strength),
+      action(t('Map mouth shape'), () => mapChannel('visemes', mouthShape.value)),
+      label(t('Face control'), controlName), action(t('Map loudness control'), () => mapChannel('controls', controlName.value.trim()))),
+    card(t('Mesh transition'), h('p', {}, t('Enter matching control points for both views of the same mesh.')), transition,
+      label(t('Use current view animation'), useCurrent),
+      apply(t('Bake mesh transition'), () => {
         const data = read(transition);
         if (useCurrent.checked) {
           const animation = app.currentAnimation();
-          if (animation?.extra.cta?.type !== 'view-profile') throw new Error('请先选中已烘焙的视角动画。');
+          if (animation?.extra.cta?.type !== 'view-profile') throw new Error(t('Select a baked view animation first.'));
           const slot = doc.slotIndex(data.slot), attachment = doc.attachment(slot, data.attachment, doc.skin);
           const source = attachment && doc.meshSource(slot, attachment);
-          if (animation.deform.some(track => track.slot === slot && track.attachment === source?.name)) throw new Error('当前动画已有该网格的变形，请使用新动画或先移除旧轨道。');
+          if (animation.deform.some(track => track.slot === slot && track.attachment === source?.name)) throw new Error(t('This mesh has a deform track. Choose a new animation.'));
           data.animation = animation;
         }
         return bakeViewTransition(doc, runtime, data);
       })),
-    card('图层顺序与补片', label('图层', layerSlot), label('标准部位', layerPart), addLayer, layers,
-      apply('应用静止层序', () => applyLayerCalibration(doc, runtime, read(layers), false)),
-      apply('烘焙图层顺序', () => applyLayerCalibration(doc, runtime, read(layers), true)),
-      h('p', {}, '按部位对的规则选择补片来源。attachments 填写图层名与预先绘制的补片附件名。'), patch,
-      apply('创建原生补片', () => createLayerPatch(doc, runtime, read(layers), read(patch)))),
-    card('多边形遮罩', label('遮罩图层', maskSlot), label('结束图层', maskEnd), label('遮罩名称', maskName),
-      h('p', {}, '在专用图层填写多边形的世界坐标，遮罩覆盖它之后的图层。'), mask,
-      apply('创建原生遮罩', () => addLayerMask(doc, { slot: maskSlot.value, end: maskEnd.value || null, name: maskName.value, vertices: read(mask) })))));
+  ];
+  const layerCards = [
+    card(t('Layer order and patches'), label(t('Slot'), layerSlot), label(t('Body part'), layerPart), addLayer, layers,
+      apply(t('Apply setup order'), () => applyLayerCalibration(doc, runtime, read(layers), false)),
+      apply(t('Bake layer order'), () => applyLayerCalibration(doc, runtime, read(layers), true)),
+      label(t('Body part pair'), pair), label(t('Artwork slot'), patchSlot), label(t('Patch artwork'), patchAsset), mapPatch, patch,
+      apply(t('Create patch'), () => createLayerPatch(doc, runtime, read(layers), read(patch)))),
+    card(t('Polygon mask'), label(t('Mask slot'), maskSlot), label(t('End slot'), maskEnd), label(t('Mask name'), maskName),
+      h('p', {}, t('Enter the polygon vertices in world coordinates.')), mask,
+      apply(t('Create mask'), () => addLayerMask(doc, { slot: maskSlot.value, end: maskEnd.value || null, name: maskName.value, vertices: read(mask) }))),
+  ];
+  if (tool !== 'toolbox') {
+    for (const panel of [...profileCards, ...layerCards]) {
+      for (const input of panel.querySelectorAll('textarea')) {
+        const details = h('details', {}, h('summary', {}, input.getAttribute('aria-label')));
+        input.replaceWith(details);
+        details.append(input);
+      }
+    }
+  }
+  const visible = tool === 'layers' ? layerCards : tool === 'calibration' ? profileCards : [...profileCards, ...layerCards];
+  content.append(h('div', { class: 'cta-grid' }, visible));
 }

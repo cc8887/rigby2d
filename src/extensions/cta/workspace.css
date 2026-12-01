@@ -1,38 +1,36 @@
-.cta-dialog { color: #d6e1e9; background: #151c23; border: 1px solid #40535f; border-radius: 12px; width: min(1420px, 95vw); height: min(920px, 92vh); max-width: 95vw; max-height: 92vh; padding: 0; box-shadow: 0 28px 100px #0009; }
-.cta-dialog::backdrop { background: #060b10b8; }
-.cta-shell { height: 100%; display: flex; flex-direction: column; }
-.cta-head { display: flex; align-items: center; gap: 20px; padding: 16px 22px; border-bottom: 1px solid #31404c; }
-.cta-head h2 { margin: 0; font-size: 18px; letter-spacing: .02em; }
-.cta-head small { color: #91a4b2; }
-.cta-head button { margin-left: auto; }
-.cta-tabs { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 22px; background: #10171e; }
-.cta-dialog button { color: #d6e1e9; background: #253442; border: 1px solid #40535f; border-radius: 5px; padding: 7px 13px; cursor: pointer; font: inherit; }
-.cta-dialog button:hover { background: #314a5b; }
-.cta-dialog button[aria-selected="true"], .cta-dialog button.cta-primary { color: #08271d; background: #81d8b3; border-color: #81d8b3; }
-.cta-dialog button:disabled { opacity: .45; cursor: default; }
-.cta-content { flex: 1; min-height: 0; overflow: auto; padding: 22px; }
-.cta-content.cta-lab { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
-.cta-lab-actions { padding: 6px 22px; background: #10171e; }
-.cta-content iframe { display: block; width: 100%; flex: 1; min-height: 0; border: 0; background: #070a0e; }
-.cta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 18px; align-items: start; }
-.cta-card { padding: 18px; border: 1px solid #31404c; border-radius: 8px; background: #1a242d; min-width: 0; }
-.cta-card h3 { margin: 0 0 10px; font-size: 15px; color: #a7e5cc; }
-.cta-card p, .cta-note { color: #a8bac8; line-height: 1.7; font-size: 12px; }
-.cta-card label { display: flex; gap: 10px; justify-content: space-between; align-items: center; margin: 10px 0; font-size: 12px; }
-.cta-card input[type="number"] { width: 90px; }
-.cta-card select { max-width: 70%; min-width: 130px; }
-.cta-card input, .cta-card select, .cta-card textarea { color: #e1edf3; background: #101920; border: 1px solid #40535f; padding: 5px; border-radius: 4px; font: inherit; }
-.cta-card textarea { width: 100%; box-sizing: border-box; resize: vertical; font: 12px/1.5 monospace; }
-.cta-card input[type="checkbox"] { accent-color: #81d8b3; }
-.cta-card button { margin-top: 8px; }
-.cta-card canvas { width: 100%; height: 150px; display: block; background: #101920; border: 1px solid #40535f; border-radius: 5px; touch-action: none; }
-.cta-status { flex-shrink: 0; padding: 10px 22px; min-height: 20px; border-top: 1px solid #31404c; font: 12px/1.6 system-ui, sans-serif; white-space: pre-wrap; }
-.cta-status[data-error="true"] { color: #ffb39f; }
-.cta-ref-options { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; }
-.cta-card .cta-full-select { max-width: 100%; width: 100%; }
-@media (max-width: 720px) { .cta-head small { display: none; } .cta-content { padding: 12px; } .cta-grid { grid-template-columns: 1fr; } }
-.cta-mocap-layout { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; margin-bottom: 18px; }
-.cta-mocap-preview canvas { height: auto; aspect-ratio: 900 / 460; margin-top: 12px; touch-action: auto; }
-.cta-mocap-timeline { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
-.cta-mocap-timeline input { flex: 1; min-width: 150px; }
-@media (max-width: 720px) { .cta-mocap-layout { grid-template-columns: 1fr; } .cta-tabs { padding: 8px 12px; } }
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
+/* Layout only. The dialog, buttons, fields and sections use the editor theme. */
+.cta-dialog { width: min(1080px, 94vw); max-width: 94vw; max-height: 90vh; }
+.cta-dialog.cta-compact { width: min(520px, 94vw); }
+.cta-dialog .dialog-body { display: flex; flex-direction: column; min-height: 0; padding: 0; overflow: hidden; }
+.cta-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 14px; border-bottom: 1px solid var(--line); }
+.cta-tabs [aria-selected="true"] { background: var(--ui-accent-soft); color: var(--fg); }
+.cta-content { min-height: 0; overflow: auto; padding: 12px 16px; }
+.cta-content.cta-lab { display: flex; flex-direction: column; height: 72vh; padding: 0; }
+.cta-lab-actions { padding: 6px 14px; }
+.cta-content iframe { flex: 1; min-height: 0; border: 0; width: 100%; }
+.cta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.cta-card { min-width: 0; }
+.cta-card .ui-section-body, .cta-compact .ui-section-body { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+.cta-card .ui-section-body > .ui-btn { align-self: flex-start; }
+.cta-card .ui-fields { grid-template-columns: minmax(5em, .8fr) minmax(0, 1fr); }
+.cta-card .ui-field-value :is(input, select), .cta-card textarea { max-width: 100%; min-width: 0; }
+.cta-card textarea { width: 100%; resize: vertical; font-family: var(--font-mono); }
+.cta-card p { margin: 0; color: var(--fg-muted); font-size: var(--text-sm); }
+.cta-content canvas { display: block; width: 100%; height: auto; background: var(--surface-0); border: 1px solid var(--line); }
+.cta-content canvas[width="400"] { touch-action: none; }
+.cta-mocap-timeline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cta-mocap-timeline input { flex: 1; min-width: 100px; }
+.cta-status:not(:empty) { flex: none; margin: 0; padding: 8px 16px; border-top: 1px solid var(--line); }
+.cta-status:empty { display: none; }
+.cta-status[data-error="true"] { color: var(--danger); }
+.cta-card details > summary { cursor: pointer; color: var(--fg-muted); }
+
+.cta-mocap-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 16px 24px; align-items: start; }
+.cta-bone-mapping { grid-column: 1 / -1; }
+.cta-bone-mapping .ui-section-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 4px 20px; }
+.cta-bone-mapping p { grid-column: 1 / -1; }
+.cta-compact .ui-fields { grid-template-columns: minmax(9em, 1fr) minmax(0, 2fr); }
+@media (max-width: 700px) {
+  .cta-mocap-layout { grid-template-columns: minmax(0, 1fr); }
+}

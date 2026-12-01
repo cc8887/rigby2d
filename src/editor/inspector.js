@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Right panel: properties of the current selection.
 
+import { ctaCommand } from '../extensions/cta/editor.js';
 import { identityTransform, transformEquals } from '../core/math.js';
 import { BLEND_MODES, INHERIT_MODES, findAttachment, makeAttachment, makeBone, uniqueName, vertexCount } from '../core/model.js';
 import { FPS, Mode, selBone, selSlot } from './app.js';
@@ -170,6 +171,8 @@ function boneUi(app, b) {
       setupMode ? button(t('Child bone'), { icon: 'plus', onclick: () => edit.addChildBone(app, b) }) : null,
       setupMode && b !== 0 ? button(t('Delete'), { kind: 'danger', icon: 'trash-2', onclick: () => edit.deleteSelection(app) }) : null,
     ),
+    !app.doc.scene ? h('div', { class: 'buttons' }, ctaButton(app, 'path', { bone: b }),
+      bone.length > 0 ? ctaButton(app, 'spring', { bone: b }) : null, ctaButton(app, 'calibration', { bone: b })) : null,
     turnUi(app, b),
     warpUi(app, b),
     effectsUi(app, { bone: bone.name }),
@@ -202,6 +205,11 @@ function boneColorUi(app, b) {
 
 const toHex = (c) => `#${c.slice(0, 3).map((v) => Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, '0')).join('')}`;
 const fromHex = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+
+function ctaButton(app, tool, target) {
+  const { label, disabled, action } = ctaCommand(app, tool, target);
+  return button(label, { size: 'sm', disabled, onclick: action });
+}
 
 function slotUi(app, s) {
   const setupMode = app.mode === Mode.Setup;
@@ -242,6 +250,7 @@ function slotUi(app, s) {
       ),
     ),
     h('hr'),
+    !app.doc.scene ? h('div', { class: 'buttons' }, ctaButton(app, 'layers', { slot: s })) : null,
     h('strong', null, t('Attachments')),
     h('div', { class: 'small weak' }, t('Pick which image is visible. In animate mode this sets a key.')),
   ];
@@ -341,6 +350,9 @@ function slotUi(app, s) {
           )
         : null,
       setupMode ? h('div', { class: 'buttons' }, button(t('Remove {type}', { type: att.type }), { kind: 'danger', icon: 'trash-2', onclick: () => removeAttachment(app, s, att) })) : null,
+      att.type === 'mesh' && !app.doc.scene ? h('div', { class: 'buttons' },
+        setupMode ? ctaButton(app, 'bind', { slot: s, attachment: att.name }) : null,
+        ctaButton(app, 'deform', { slot: s, attachment: att.name })) : null,
       att.type === 'mesh' && !(app.meshEdit?.slot === s && app.meshEdit?.name === visible)
         ? h('div', { class: 'buttons' }, button(setupMode ? t('Edit mesh') : t('Deform mesh'), { icon: 'pencil', onclick: () => startMeshEdit(app, s, visible) }))
         : att.type === 'linkedmesh'

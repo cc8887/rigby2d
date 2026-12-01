@@ -4,6 +4,7 @@
  * are persisted. Targets are resolved again on load/bake so renamed assets fail clearly.
  */
 import { Animation, makeKey } from '../../core/animation.js';
+import { STEPPED } from '../../core/curve.js';
 import { invalidateConstraints } from '../../core/constraints.js';
 import { createRuntime } from './runtime.js';
 import { bakeMeshDeform, bakeViewAttachments } from './rigby-adapter.js';
@@ -74,6 +75,14 @@ function validate(sk, input) {
       vector(mapping.deltas, count, `world deltas for ${mapping.slot}/${mapping.attachment}`);
     }
   }
+  for (const target of Object.values(profile.mapping ?? {})) if (target !== null) boneIndex(sk, target);
+  for (const [viseme, channels] of [...Object.entries(profile.visemes ?? {}), ...Object.entries(profile.controls ?? {})]) {
+    if (!channels || typeof channels !== 'object' || Array.isArray(channels)) throw new Error('Invalid viseme ' + viseme);
+    for (const [channel, value] of Object.entries(channels)) {
+      if (!Object.hasOwn(profile.bones ?? {}, channel) && !Object.hasOwn(profile.morphs ?? {}, channel)) throw new Error('Unmapped viseme channel: ' + channel);
+      finite(value, channel);
+    }
+  }
   const runtime = createRuntime();
   const level = profile.level ?? 26;
   const views = new Set(runtime.multiangle.classes[level === 26 ? 0 : level === 10 ? 1 : 2].map(view => view.name));
@@ -109,14 +118,13 @@ function orderedFrames(frames) {
     return frame;
   });
 }
-function stagedAnimation(sk, requested, fallback, duration) {
-  const staging = sk.clone();
+function stagedAnimationOn(staging, requested, fallback, duration) {
   const base = name(requested ?? fallback, 'animation name');
   let label = base;
   for (let suffix = 2; staging.animation(label); suffix++) label = `${base} ${suffix}`;
   const animation = new Animation(label, duration);
   staging.animations.push(animation);
-  return { staging, animation };
+  return animation;
 }
 
 /** Channel percentages map to signed unit weights; mapped bone deltas are added
@@ -128,15 +136,40 @@ export function bakeFacialProfile(sk, options = {}) {
   const profile = resolve(sk, options.profile), frames = orderedFrames(options.frames);
   const runtime = createRuntime();
   const frameIndices = new Map(frames.map((frame, index) => [frame.time, index]));
-  const mixes = frames.map(frame => runtime.facial.channelMix({ x: frame.x ?? 0, y: frame.y ?? 0 }, {
-    mode: frame.mode ?? profile.face?.mode ?? 'KeyEdit', group: frame.group ?? profile.face?.group ?? 'mouth',
-    profile: frame.profile ?? profile.face?.profile,
-  }));
-  const { staging, animation } = stagedAnimation(sk, options.animation, 'CTA facial profile', frames.at(-1).time);
+  const mixes = frames.map(frame => {
+    if (frame.viseme !== undefined || frame.channels !== undefined || frame.control !== undefined) {
+      let channels = frame.channels ?? profile.visemes?.[frame.viseme];
+      if (frame.control !== undefined) {
+        const control = profile.controls?.[frame.control];
+        if (!control) throw new Error('Unmapped face control: ' + frame.control);
+        const amount = finite(frame.value ?? 1, 'control value');
+        channels = Object.fromEntries(Object.entries(control).map(([key, value]) => [key, value * amount]));
+      }
+      if (!channels) throw new Error('Unmapped viseme: ' + frame.viseme);
+      for (const [key,value] of Object.entries(channels)) {
+        if (!Object.hasOwn(profile.bones ?? {}, key) && !Object.hasOwn(profile.morphs ?? {}, key)) throw new Error('Unmapped channel: ' + key);
+        finite(value, key);
+      }
+      return { channels };
+    }
+    return runtime.facial.channelMix({ x: frame.x ?? 0, y: frame.y ?? 0 }, {
+      mode: frame.mode ?? profile.face?.mode ?? 'KeyEdit', group: frame.group ?? profile.face?.group ?? 'mouth',
+      profile: frame.profile ?? profile.face?.profile,
+    });
+  });
+  const existing = options.into;
+  const staging = sk.clone();
+  const animation = existing ? staging.animation(existing.name) : stagedAnimationOn(staging, options.animation, 'CTA facial profile', frames.at(-1).time);
+  if (!animation || (existing && !sk.animations.includes(existing))) throw new Error('Unknown target animation');
+  const start = frames[0].time, end = frames.at(-1).time;
+  const outside = k => k.time < start || k.time > end;
+  const channels = new Set(mixes.flatMap(mix => Object.keys(mix.channels)));
+  const edited = new Set();
   const unmapped = new Set();
   for (let i = 0; i < frames.length; i++) {
     const transforms = new Map();
-    for (const [channel, raw] of Object.entries(mixes[i].channels)) {
+    for (const channel of channels) {
+      const raw = mixes[i].channels[channel] ?? 0;
       const mapping = profile.bones?.[channel];
       if (raw && !mapping && !profile.morphs?.[channel]?.length) unmapped.add(channel);
       if (!mapping) continue;
@@ -153,11 +186,17 @@ export function bakeFacialProfile(sk, options = {}) {
     }
     for (const [index, values] of transforms) {
       const timeline = animation.boneTimelineMut(index);
-      for (const kind of values.channels) timeline[kind].push(makeKey(frames[i].time, values[kind]));
+      for (const kind of values.channels) {
+        const key = index + '/' + kind;
+        if (!edited.has(key)) { timeline[kind] = timeline[kind].filter(outside); edited.add(key); }
+        timeline[kind].push(makeKey(frames[i].time, values[kind], frames[i].viseme === undefined ? undefined : STEPPED));
+      }
     }
   }
+  for (const tl of animation.bones) for (const kind of ['rotate','translate','scale']) tl[kind].sort((a,b) => a.time-b.time);
   const targets = new Map();
   for (const [channel, mappings] of Object.entries(profile.morphs ?? {})) for (const mapping of mappings) {
+    if (!channels.has(channel)) continue;
     const resolved = asset(staging, mapping.slot, mapping.attachment, true);
     const key = JSON.stringify([mapping.slot, resolved.source.name]);
     if (!targets.has(key)) targets.set(key, { slot: mapping.slot, attachment: mapping.attachment, mappings: [] });
@@ -165,20 +204,33 @@ export function bakeFacialProfile(sk, options = {}) {
   }
   for (const target of targets.values()) {
     const { slot, attachment } = asset(staging, target.slot, target.attachment, true);
+    const source = staging.meshSource(slot, attachment);
+    const sourceSkin = staging.slots[slot].attachments.includes(source) ? null :
+      staging.skins.find(s => s.slots.some(entry => entry.slot === slot && entry.attachments.includes(source)))?.name;
+    const matches = t => t.slot === slot && t.attachment === source.name && (t.skin ?? null) === sourceSkin;
+    const kept = animation.deform.find(matches)?.keys.filter(outside) ?? [];
     bakeMeshDeform(staging, { animation, slot, attachment: attachment.name, times: frames.map(frame => frame.time),
       sample(time, context) {
         const frame = frameIndices.get(time);
         if (frame === undefined) throw new RangeError('Unexpected facial bake sample time');
         const vertices = context.vertices.slice();
         for (const mapping of target.mappings) {
-          const weight = mixes[frame].channels[mapping.channel] / 100;
+          const weight = (mixes[frame].channels[mapping.channel] ?? 0) / 100;
           mapping.deltas.forEach((delta, index) => { vertices[index] += delta * weight; });
         }
         return vertices;
       },
     });
+    const track = animation.deform.find(matches);
+    for (const key of track.keys) if (frames[frameIndices.get(key.time)].viseme !== undefined) key.curve = STEPPED;
+    if (kept.length) track.keys = [...track.keys, ...kept].sort((a,b) => a.time-b.time);
   }
   const report = { unmapped: [...unmapped].sort(), mappedBones: Object.keys(profile.bones ?? {}).length, mappedMeshes: targets.size, frames: frames.length };
+  if (existing) {
+    existing.bones = animation.bones;
+    existing.deform = animation.deform;
+    return { animation: existing, report };
+  }
   animation.extra.cta = { ...(animation.extra.cta ?? {}), type: 'facial-profile', profileVersion: PROFILE_VERSION,
     profileName: typeof options.profile === 'string' ? options.profile : null, report };
   sk.animations.push(animation);
@@ -201,7 +253,8 @@ export function bakeViewProfile(sk, options = {}) {
     for (const [slot, attachment] of Object.entries(profile.views[view])) asset(sk, slot, attachment);
     return { time: frame.time, view, attachments: clone(profile.views[view]), held: current.held };
   });
-  const { staging, animation } = stagedAnimation(sk, options.animation, 'CTA view profile', frames.at(-1).time);
+  const staging = sk.clone();
+  const animation = stagedAnimationOn(staging, options.animation, 'CTA view profile', frames.at(-1).time);
   bakeViewAttachments(staging, { animation, views: profile.views, frames: selected.map(({ time, view }) => ({ time, view })) });
   const report = { unmapped: [], views: selected.map(({ time, view, held }) => ({ time, view, held })), level };
   animation.extra.cta = { ...(animation.extra.cta ?? {}), type: 'view-profile', profileVersion: PROFILE_VERSION,
@@ -209,4 +262,19 @@ export function bakeViewProfile(sk, options = {}) {
   sk.animations.push(animation);
   invalidateConstraints(sk);
   return { animation, report };
+}
+
+/** Apply timed mouth cues to a calibrated profile over the audio track's range. */
+export function bakeProfileLipSync(doc, animation, profile, cues, { start, end, offset }) {
+  const keyed = new Map();
+  for (const cue of cues) {
+    let time = Math.round((cue.time + offset) * 1e4) / 1e4;
+    if (time < start && time > start - 0.25) time = start;
+    if (time >= start && time <= end) keyed.set(time, cue.viseme);
+  }
+  if (end < start || !keyed.size) throw new Error('No lip-sync cues overlap the animation.');
+  keyed.set(end, 'rest');
+  const frames = [...keyed].sort(([a], [b]) => a - b).map(([time, viseme]) => ({ time, viseme }));
+  bakeFacialProfile(doc, { profile, frames, into: animation });
+  return frames.length;
 }

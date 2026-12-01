@@ -1,8 +1,8 @@
 # CTA 功能集成（开发分支）
 
-本分支将 `cta_skinning_demo` 的 18 阶段移入 Rigby2D，并提供原生角色工具、参考动作烘焙、角色标定、视频动捕与清理后的 3D 动捕导入。入口为 **Scripts → CTA 工具箱 / CTA Tools…**。
+本分支将 `cta_skinning_demo` 的 18 阶段移入 Rigby2D，并提供原生角色工具、参考动作烘焙、角色标定、视频动捕与清理后的 3D 动捕导入。在文件菜单、检查器和时间轴可直接使用这些工具；脚本菜单保留完整工具箱和实验室。
 
-上游基线为 `jaisurya-dev-art/rigby2d` 的 `develop`，commit `4644d771d66ffd783fda29cabfb4f60bb3aced74`；本地工作分支为 `codex/cta-feature-integration`。源演示已同步到 `ef9c413035c9e1b01332db84e5d5d83867bb219e`，包含 S18、独立 3D 姿态清理及部位网格修复。逐文件来源及 SHA-256 见 `src/extensions/cta/vendor/source-manifest.json`。GVHMR / RGB 推理仍在外部本地环境运行，清理结果通过[3D 动捕导入](cta-mocap.md)进入原生时间轴。
+当前集成基线为 Rigby2D 0.6.2（`fork/develop`，commit `2ac963a`）；本地工作分支为 `codex/cta-feature-integration`。源演示已同步到 `ef9c413035c9e1b01332db84e5d5d83867bb219e`，包含 S18、独立 3D 姿态清理及部位网格修复。逐文件来源及 SHA-256 见 `src/extensions/cta/vendor/source-manifest.json`。GVHMR / RGB 推理仍在外部本地环境运行，清理结果通过[3D 动捕导入](cta-mocap.md)进入原生时间轴。
 
 ## 使用
 
@@ -11,7 +11,22 @@ npm ci
 npm run web:dev
 ```
 
-打开开发服务器后，进入 Scripts 菜单中的工具箱：
+### 原生编辑器入口
+
+| 操作位置 | 功能 |
+| --- | --- |
+| 文件 → 新建 → 参考角色 | 创建带贴图的角色，选择参考动作及效果 |
+| 文件 → 导入 → 视频动捕 / 3D 动捕导入 | 选文件，检查骨骼映射，预览后烘焙 |
+| 文件 → 角色标定，或选中骨骼后的检查器 | 保存视角、附件、面部和口型映射；烘焙转头与表情 |
+| 网格所在插槽的检查器 | 设置模式下可双骨绑定；两个模式均可烘焙带固定点的网格变形 |
+| 骨骼检查器 | 为选中的骨骼绘制运动路径；正长度骨骼可烘焙单骨或骨链弹簧 |
+| 插槽检查器 → 图层规则 | 设置部位映射，应用层序、补片或多边形遮罩 |
+| 编辑菜单或动画时间标尺右键 → 精简关键帧 | 按允许误差精简当前动画 |
+| 影片工作区 → 检查器的“项目”页 → 音频 → 口型同步 | 有音轨和角色配置时，可从语音时序驱动口型或从响度驱动具名面部控制 |
+| 文件 → 重定向动画 | 勾选按 FreeBone 模板腿长缩放，指定源和目标模板 |
+| 脚本 → CTA 工具箱 | 浏览所有工具与 18 阶段实验室 |
+
+### 工具箱
 
 1. **当前角色工具**：对当前项目生成双骨权重、FFD/Morph/Pin 变形、路径缓动、弹簧动画，或精简当前动画。结构编辑和烘焙都可撤销；新动画使用唯一名称。
 2. **CTA 参考角色**：创建原演示的模板骨骼与真正的加权网格，再选择动作和效果烘焙。关掉工具箱，在 Rigby 主视口、时间轴、网格工具中继续编辑；按正常流程保存 `.rigby` 或导出骨骼数据。
@@ -39,7 +54,7 @@ npm run web:dev
 | S7 角度联动 / 弹簧 | 保留 | 参考头部投影、耳朵惯性；保存成骨骼与变形轨道 |
 | S8 16 视位 | 保留 | 参考角色的 viseme API 与三部件强度；自动音频处理使用上游 Lip Sync |
 | S9 双骨 IK | 保留 | 参考动作可烘焙 IK；任意角色继续使用上游实时 IK 约束 |
-| S10 关键帧精简 | 保留 | 按数值误差精简原生骨骼曲线；保留非线性和离散关键帧 |
+| S10 关键帧精简 | 保留 | 按容差精简骨骼、插槽颜色与透明度、网格变形的线性关键帧，保留端点和非线性区间边界 |
 | S11 精灵角度全表 | 保留 | 原表查询 API；参考角色使用原来的唯一命中区域近似 |
 | S12 FreeBone | 保留 | 原模板尺度 / 重定向算法 API；真正跨角色动画重定向复用上游 Retarget |
 | S13 多视角 / 跨角 FFD | 保留 | 26 / 10 / 6 视图映射、hold 附件切换、对应晶格的 smoothFFD 原生变形轨道 |
@@ -54,7 +69,7 @@ npm run web:dev
 ## 隔离与扩展
 
 ```text
-src/editor/main.js              仅一个导入、一处 Scripts 菜单扩展
+src/editor/{main,inspector,timeline}.js   菜单、选择对象和时间标尺命令
   └─ src/extensions/cta/editor.js
        └─ workspace.js          点击后才载入的编辑器 UI
             ├─ reference-rig.js 参考角色与管线烘焙
@@ -69,7 +84,7 @@ scripts/cta-source-snapshot.mjs  从固定 Git commit 读取源码，避免换�
 scripts/cta-source-patches.mjs   精确锚点的数值修复，生成时统一应用
 ```
 
-没有修改 `src/core`、引擎运行时、原生文件格式或依赖版本。播放只需要上游已有的骨骼、网格、deform、附件和 draw-order 能力；导出的骨骼动画不依赖 CTA 求值器。编辑器入口可独立删除或用上游未来的 JS 扩展入口替换。
+骨骼及插槽改名时同步更新 CTA 配置中的引用。播放只需要上游已有的骨骼、网格、deform、附件和 draw-order 能力；导出的骨骼动画不依赖 CTA 求值器。
 
 新增参考角色资料存于 `Skeleton.extra.cta.reference`，角色标定存于 `Skeleton.extra.cta.profiles`，都带版本号。保存几何对应关系以及骨骼 / slot / attachment **名称**；当前调用时解析成上游使用的索引。标定只保存 JSON 数据，不持久化闭包、运行时实例或对象指针。缺失的资产和不支持的版本明确报错。
 
@@ -158,9 +173,9 @@ npm test
 npm run web:build
 ```
 
-主要潜在冲突为 `src/editor/main.js` 的导入与 Scripts 菜单；保持新增菜单项即可。更重要的语义兼容点是 `Skeleton` snapshot / extra、Animation 轨道布局、Pose 世界矩阵与每个 influence 的 deform 布局、App 的 history / loadDocument。新增测试通过实际求值和 roundtrip 检查这些接口；测试失败应在 adapter 修复，先避免修改上游核心。
+升级时核对编辑器菜单、检查器和时间标尺的命令，以及口型同步和重定向对话框。更重要的语义兼容点是 `Skeleton` snapshot / extra、Animation 轨道布局、Pose 世界矩阵与每个 influence 的 deform 布局、App 的 history / loadDocument。新增测试通过实际求值和 roundtrip 检查这些接口；测试失败应在 adapter 修复，先避免修改上游核心。
 
-每次升级可运行 `node scripts/check-cta-functional.mjs` 和 `node scripts/check-cta-native-workflows.mjs`，复验工具箱、18 个实验室阶段和原生时间轴工作流。后者可用 `--video` 指定本地视频，验证真实识别和实验室交接。上游以后若提供正式 JS 插件生命周期，可只替换 `editor.js` 的接入方式，保留算法、标定和烘焙层。
+用 `node scripts/check-cta-editor-ui.mjs` 检查上下文入口、角色口型与模板重定向。每次升级可运行 `node scripts/check-cta-functional.mjs` 和 `node scripts/check-cta-native-workflows.mjs`，复验工具箱、18 个实验室阶段和原生时间轴工作流。后者可用 `--video` 指定本地视频，验证真实识别和实验室交接。上游以后若提供正式 JS 插件生命周期，可只替换 `editor.js` 的接入方式，保留算法、标定和烘焙层。
 
 ## 当前验证结果
 

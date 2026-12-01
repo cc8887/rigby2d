@@ -7,21 +7,21 @@ import { uniqueName } from '../../core/model.js';
 
 export const SMPL22 = [-1,0,0,0,1,2,3,4,5,6,7,8,9,9,9,12,13,14,16,17,18,19];
 export const MOCAP_ROLES = Object.freeze([
-  ['pelvis','髋骨 / Pelvis',0,3,['hip','pelvis','hips']],
-  ['spine','腰 / Spine',0,6,['spine','spine1']],
-  ['chest','胸 / Chest',6,9,['chest','spine2','torso']],
-  ['neck','颈 / Neck',9,12,['neck']],
-  ['head','头 / Head',12,15,['head']],
-  ['armUpL','左上臂',16,18,['armUpL','upperarm_l','leftupperarm','arm_l']],
-  ['foreL','左前臂',18,20,['foreL','forearm_l','leftforearm','lowerarm_l']],
-  ['armUpR','右上臂',17,19,['armUpR','upperarm_r','rightupperarm','arm_r']],
-  ['foreR','右前臂',19,21,['foreR','forearm_r','rightforearm','lowerarm_r']],
-  ['thighL','左大腿',1,4,['thighL','thigh_l','upperleg_l','leftupleg']],
-  ['shankL','左小腿',4,7,['shankL','shin_l','calf_l','lowerleg_l','leftleg']],
-  ['footL','左脚',7,10,['footL','foot_l','leftfoot']],
-  ['thighR','右大腿',2,5,['thighR','thigh_r','upperleg_r','rightupleg']],
-  ['shankR','右小腿',5,8,['shankR','shin_r','calf_r','lowerleg_r','rightleg']],
-  ['footR','右脚',8,11,['footR','foot_r','rightfoot']],
+  ['pelvis','Pelvis',0,3,['hip','pelvis','hips']],
+  ['spine','Spine',0,6,['spine','spine1']],
+  ['chest','Chest',6,9,['chest','spine2','torso']],
+  ['neck','Neck',9,12,['neck']],
+  ['head','Head',12,15,['head']],
+  ['armUpL','Left upper arm',16,18,['armUpL','upperarm_l','leftupperarm','arm_l']],
+  ['foreL','Left forearm',18,20,['foreL','forearm_l','leftforearm','lowerarm_l']],
+  ['armUpR','Right upper arm',17,19,['armUpR','upperarm_r','rightupperarm','arm_r']],
+  ['foreR','Right forearm',19,21,['foreR','forearm_r','rightforearm','lowerarm_r']],
+  ['thighL','Left thigh',1,4,['thighL','thigh_l','upperleg_l','leftupleg']],
+  ['shankL','Left shin',4,7,['shankL','shin_l','calf_l','lowerleg_l','leftleg']],
+  ['footL','Left foot',7,10,['footL','foot_l','leftfoot']],
+  ['thighR','Right thigh',2,5,['thighR','thigh_r','upperleg_r','rightupleg']],
+  ['shankR','Right shin',5,8,['shankR','shin_r','calf_r','lowerleg_r','rightleg']],
+  ['footR','Right foot',8,11,['footR','foot_r','rightfoot']],
 ]);
 const finite = (x, label) => { if (!Number.isFinite(x)) throw new TypeError(`${label} must be finite`); return x; };
 const median = a => { const v=[...a].sort((x,y)=>x-y); return v[Math.floor(v.length/2)]; };
@@ -71,10 +71,16 @@ export function readMocap(input) {
     ...(data.sole?{sole:copy(data.sole)}:{}),legacy,units:'m',space:'world',upAxis:'y'};
 }
 
+export function mocapCandidates(sk, role) {
+  const aliases = MOCAP_ROLES.find(([name]) => name === role)?.[4] ?? [role];
+  const names = aliases.map(norm);
+  return sk.bones.flatMap((bone,i) => names.includes(norm(bone.name)) ? [i] : []);
+}
+
 export function suggestMocapMapping(sk) {
   const used=new Set(), mapping={};
-  for (const [role,,, ,aliases] of MOCAP_ROLES) {
-    const candidates=sk.bones.map((b,i)=>aliases.map(norm).includes(norm(b.name))?i:-1).filter(i=>i>=0&&!used.has(i));
+  for (const [role] of MOCAP_ROLES) {
+    const candidates=mocapCandidates(sk, role).filter(i=>!used.has(i));
     mapping[role]=candidates.length===1?candidates[0]:null;
     if (mapping[role]!==null) used.add(mapping[role]);
   }

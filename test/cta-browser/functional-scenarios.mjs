@@ -68,9 +68,9 @@ export async function runFunctionalScenarios({ page, baseURL, outputDir }) {
   const status = () => dialog().locator('.cta-status');
   const open = async () => {
     await page.locator('.menu-title[data-title="Scripts"]').click();
-    await page.getByText('CTA 工具箱 / CTA Tools…', { exact: true }).click(); await dialog().waitFor();
+    await page.getByText('CTA 工具箱…', { exact: true }).click(); await dialog().waitFor();
   };
-  const close = async () => { await dialog().getByRole('button', { name: '关闭 CTA 工具箱', exact: true }).click(); await dialog().waitFor({ state: 'detached' }); };
+  const close = async () => { await dialog().getByRole('button', { name: '关闭', exact: true }).click(); await dialog().waitFor({ state: 'detached' }); };
   const tab = name => dialog().getByRole('tab', { name, exact: true }).click();
   const translated = text => page.evaluate(async text => (await import('/src/editor/i18n.js')).t(text), text);
   const summary = () => page.evaluate(() => {

@@ -4,13 +4,13 @@ import { applyDrawOrder } from '../../core/pose.js';
 import { bakeMeshFFD, bakeLayerOrder, setLayerOrder } from './rigby-adapter.js';
 
 /** Apply the directed S13 transition to artwork with an explicitly matching lattice. */
-export function bakeViewTransition(doc, runtime, { slot, attachment, from, to, lattice, frames = 5, fps = 30, part, animation, startTime = 0 }) {
+export function bakeViewTransition(doc, runtime, { slot, attachment, skin, from, to, lattice, frames = 5, fps = 30, part, animation, startTime = 0 }) {
   if (!Number.isInteger(frames) || !Number.isInteger(fps) || fps < 1 || fps > 120) throw new Error('请填写整数帧数和 1–120 的帧率。');
   if (!Number.isFinite(startTime) || startTime < 0) throw new Error('过渡开始时间必须是非负秒数。');
   const count = runtime.multiangle.transitionFrames(frames);
   const end = runtime.multiangle.smoothFFD(from, to, 1, part);
   if (!end.points?.length) throw new Error('需要两个视角的对应晶格位移。');
-  return bakeMeshFFD(doc, { slot, attachment, lattice, animation: animation ?? 'CTA view FFD',
+  return bakeMeshFFD(doc, { slot, attachment, skin, lattice, animation: animation ?? 'CTA view FFD',
     times: Array.from({ length: count + 1 }, (_, i) => startTime + i / fps),
     displacements: time => runtime.multiangle.smoothFFD(from, to, (time - startTime) * fps / count, part).points.flatMap(p => [p.x, p.y]),
   });
@@ -44,7 +44,7 @@ export function applyLayerCalibration(doc, runtime, settings, animate) {
   if (!Array.isArray(frames) || !frames.length) throw new Error('请添加至少一个图层姿态。');
   const plans = (animate ? frames : frames.slice(0, 1)).map(frame => ({ time: frame.time,
     order: layerPlan(doc, runtime, settings, frame).sprites.map(sprite => sprite.slot) }));
-  return animate ? bakeLayerOrder(doc, { animation: 'CTA layer order', frames: plans }) : setLayerOrder(doc, plans[0]);
+  return animate ? bakeLayerOrder(doc, { animation: settings.name ?? 'CTA layer order', frames: plans }) : setLayerOrder(doc, plans[0]);
 }
 
 /** Use the patch rule to choose a layer, then add its authored patch as a native attachment. */

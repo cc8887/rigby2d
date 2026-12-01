@@ -8,7 +8,7 @@ const args = process.argv.slice(2);
 if (args.length && (args.length !== 2 || args[0] !== '--video')) throw new Error('Usage: node scripts/check-cta-native-workflows.mjs [--video FILE]');
 const video = args[1] && path.resolve(args[1]);
 const outputDir = path.join(ROOT, 'test/cta-browser/reports/native-workflows', video ? 'real-video' : 'observations');
-await withBrowser({ outputDir }, async ({ page, baseURL }) => {
+await withBrowser({ outputDir, locale: 'zh-CN' }, async ({ page, baseURL }) => {
   const cases = [], errors = [];
   await page.addInitScript(() => Object.defineProperty(window, 'showDirectoryPicker', { configurable: true, value: undefined }));
   const write = () => fs.writeFile(path.join(outputDir, 'report.json'), JSON.stringify({ cases, errors }, null, 2));
@@ -23,7 +23,7 @@ await withBrowser({ outputDir }, async ({ page, baseURL }) => {
   const click = name => dialog.getByRole('button', { name, exact: true }).click();
   const open = async () => {
     await page.locator('.menu-title[data-title="Scripts"]').click();
-    await page.getByText('CTA 工具箱 / CTA Tools…', { exact: true }).click();
+    await page.getByText('CTA 工具箱…', { exact: true }).click();
   };
   const good = async () => {
     const status = dialog.locator('.cta-status');
@@ -73,7 +73,7 @@ await withBrowser({ outputDir }, async ({ page, baseURL }) => {
     assert.equal(result.mocap.type, 'video-2d');
     assert.equal(result.mocap.frames, max + 1);
     assert.equal(result.bones.length, 17);
-    await click('关闭 CTA 工具箱');
+    await click('关闭');
     await page.locator('body').click({ position: { x: 800, y: 95 } });
     await page.keyboard.press('Control+z'); assert.deepEqual((await summary()).names, pre.names);
     await page.keyboard.press('Control+y'); assert.deepEqual((await summary()).names, [...pre.names, result.name]);
@@ -136,7 +136,7 @@ await withBrowser({ outputDir }, async ({ page, baseURL }) => {
     return summary();
   });
   await check('save and reopen native clips, mask and calibration', async () => {
-    await click('关闭 CTA 工具箱');
+    await click('关闭');
     const snapshot = () => page.evaluate(() => window.rigby.app.doc.toSnapshot());
     const expected = JSON.parse(await snapshot());
     const translation = label => page.evaluate(async label => (await import('/src/editor/i18n.js')).t(label), label);
@@ -147,7 +147,7 @@ await withBrowser({ outputDir }, async ({ page, baseURL }) => {
     await (await download).saveAs(saved);
     await page.waitForFunction(() => !window.rigby.app.dirty());
     await open(); await tab('当前角色工具'); await click('烘焙弹簧动画'); await good();
-    await click('关闭 CTA 工具箱');
+    await click('关闭');
     assert.equal((await summary()).names.length, expected.animations.length + 1);
     const discard = response => response.accept();
     page.once('dialog', discard);

@@ -11,4 +11,4 @@ for (let i = 0; i < args.length; i++) {
   options[args[i] === '--url' ? 'baseURL' : 'outputDir'] = args[i] === '--out' ? path.resolve(args[++i]) : args[++i];
 }
 options.outputDir ??= path.join(ROOT, 'test/cta-browser/reports/functional');
-await withBrowser(options, context => runFunctionalScenarios(context));
+await withBrowser({ ...options, locale: 'zh-CN' }, context => runFunctionalScenarios(context));

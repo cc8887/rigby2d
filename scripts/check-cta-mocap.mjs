@@ -4,7 +4,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
-import {withBrowser,ROOT} from './cta-browser-runtime.mjs';
+import {withBrowser,ROOT,dismissEditorStartup} from './cta-browser-runtime.mjs';
 import {mocapFixture} from '../test/mocap-fixture.js';
 const args=process.argv.slice(2),options={outputDir:path.join(ROOT,'test/cta-browser/reports/mocap')};
 let motionFile;
@@ -13,18 +13,18 @@ for(let i=0;i<args.length;i++) {
   if(!arg||!['--out','--motion','--url'].includes(flag))throw new Error('Usage: check-cta-mocap.mjs [--motion file.json] [--out directory] [--url URL]');
   if(flag==='--motion')motionFile=path.resolve(arg);else options[flag==='--out'?'outputDir':'baseURL']=flag==='--out'?path.resolve(arg):arg;
 }
-await withBrowser(options,async({page,baseURL,outputDir})=>{
+await withBrowser({ ...options, locale: 'zh-CN' },async({page,baseURL,outputDir})=>{
   const report={schema:'rigby-mocap-browser/1',status:'running',source:motionFile??'analytic fixture',errors:[],checks:[]};
   const write=()=>fs.writeFile(path.join(outputDir,'mocap-report.json'),JSON.stringify(report,null,2));
   page.on('pageerror',e=>report.errors.push(e.message));page.on('dialog',d=>d.accept());
   await page.addInitScript(()=>Object.defineProperty(window,'showDirectoryPicker',{configurable:true,value:undefined}));
   const dialog=()=>page.getByRole('dialog',{name:'CTA 工具箱',exact:true});
-  const open=async()=>{await page.locator('.menu-title[data-title="Scripts"]').click();await page.getByText('CTA 工具箱 / CTA Tools…',{exact:true}).click();await dialog().waitFor();};
-  const close=()=>dialog().getByRole('button',{name:'关闭 CTA 工具箱',exact:true}).click();
+  const open=async()=>{await page.locator('.menu-title[data-title="Scripts"]').click();await page.getByText('CTA 工具箱…',{exact:true}).click();await dialog().waitFor();};
+  const close=()=>dialog().getByRole('button',{name:'关闭',exact:true}).click();
   const snapshot=()=>page.evaluate(()=>window.rigby.app.doc.toSnapshot());
   try {
     await page.goto(baseURL);await page.waitForFunction(()=>!!window.rigby?.app);
-    await page.locator('.welcome .dialog-close').click();await open();
+    await dismissEditorStartup(page);await open();
     await dialog().getByRole('tab',{name:'CTA 参考角色',exact:true}).click();
     await dialog().getByLabel('网格间距',{exact:true}).fill('30');
     await dialog().getByRole('button',{name:'创建 CTA 参考角色',exact:true}).click();

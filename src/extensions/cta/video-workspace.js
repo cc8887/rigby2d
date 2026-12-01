@@ -1,39 +1,38 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
+import { row, card, actionButton, captureLayout } from './workspace-ui.js';
+import { t } from '../../editor/i18n.js';
 import { h } from '../../editor/widgets.js';
 import { Pose } from '../../core/pose.js';
-import { suggestMocapMapping } from './mocap.js';
+import { observationClip, videoMapping } from './operations.js';
 import { prepareVideoMotion, readVideoObservations } from './video-motion.js';
 
-const label = (name, field) => h('label', {}, h('span', {}, name), field);
 
 export function drawVideoWorkspace({ app, content, report, mutate, runtime, initialVideo }) {
-  const doc = app.doc, suggested = suggestMocapMapping(doc), used = new Set();
+  const doc = app.doc, suggested = videoMapping(doc, runtime);
   let clip = null, observations = null, preview = null, snapshot = null, request = 0, cleaned = null;
   let labFilter = {};
-  const file = h('input', { type: 'file', accept: 'video/*,.mp4,.mov,.webm,.json', 'aria-label': '视频或姿态观测文件' });
+  const file = h('input', { type: 'file', accept: 'video/*,.mp4,.mov,.webm,.json', 'aria-label': t('Video or pose file') });
   const mirror = h('input', { type: 'checkbox' }), swap = h('input', { type: 'checkbox' });
   const scale = h('input', { type: 'number', value: 1, min: 0, step: .01 });
   const name = h('input', { type: 'text', value: 'Video motion', maxLength: 120 });
   const roles = runtime.videomocap.NORM_BONES;
   const controls = roles.map(role => {
-    let chosen = doc.boneIndex(role) ?? suggested[role === 'hip' ? 'pelvis' : role];
-    if (chosen == null || used.has(chosen)) chosen = null;
-    if (chosen !== null) used.add(chosen);
-    return h('select', { 'aria-label': `视频映射 ${role}` }, h('option', { value: '' }, '不驱动'),
+    const chosen = suggested[role];
+    return h('select', { 'aria-label': t('Video mapping for {role}', { role }) }, h('option', { value: '' }, t('Unmapped')),
       doc.bones.map((bone, i) => h('option', { value: String(i), selected: i === chosen }, bone.name)));
   });
-  const canvas = h('canvas', { width: 720, height: 360, 'aria-label': '视频动作骨架预览' });
-  const seek = h('input', { type: 'range', value: 0, min: 0, max: 0, step: 1, 'aria-label': '视频动作预览帧' });
-  const summary = h('p', {}, '选择本地视频，或导入已采集的 33 点姿态观测 JSON。');
+  const canvas = h('canvas', { width: 720, height: 360, 'aria-label': t('Video skeleton preview') });
+  const seek = h('input', { type: 'range', value: 0, min: 0, max: 0, step: 1, 'aria-label': t('Video preview frame') });
+  const summary = h('p', {}, t('Choose a video or a 33-point pose JSON file.'));
   const time = h('output', {});
   const invalidate = () => { preview = null; bake.disabled = true; seek.disabled = true; time.textContent = ''; paint(); };
-  const check = () => { if (app.doc !== doc) throw new Error('角色已切换，请重新打开视频动捕。'); };
+  const check = () => { if (app.doc !== doc) throw new Error(t('The character changed. Open video capture again.')); };
   const options = () => ({ ...labFilter, mirrorX: mirror.checked, swapLR: swap.checked });
   const session = runtime.vmvideo.createSession({ onUpdate(state) {
     if (!canvas.isConnected) return;
-    if (state.phase === 'loading') summary.textContent = '正在加载姿态模型…';
-    if (state.phase === 'decoding') summary.textContent = `识别中 · ${state.delegate} · ${Math.round(state.progress * 100)}%`;
-    if (state.phase === 'baking') summary.textContent = '正在生成二维动作…';
+    if (state.phase === 'loading') summary.textContent = t('Loading pose model…');
+    if (state.phase === 'decoding') summary.textContent = t('Capturing with {device}: {progress}%', { device: state.delegate, progress: Math.round(state.progress * 100) });
+    if (state.phase === 'baking') summary.textContent = t('Generating 2D motion…');
   } });
 
   function paint() {
@@ -44,16 +43,17 @@ export function drawVideoWorkspace({ app, content, report, mutate, runtime, init
     pose.apply(doc, preview, seconds, 1); pose.updateWorld(doc);
     const points = doc.bones.map((bone, i) => [pose.world[i].apply([0, 0]), pose.world[i].apply([bone.length, 0])]);
     const fit = p => [360 + (p[0] - bounds.x) * bounds.scale, 180 - (p[1] - bounds.y) * bounds.scale];
+    const colors = getComputedStyle(canvas);
     for (const [joint, tip] of points) {
-      ctx.strokeStyle = '#81d8b3'; ctx.lineWidth = 3;
+      ctx.strokeStyle = colors.getPropertyValue('--ui-accent'); ctx.lineWidth = 3;
       ctx.beginPath(); ctx.moveTo(...fit(joint)); ctx.lineTo(...fit(tip)); ctx.stroke();
-      ctx.fillStyle = '#cbe7e0'; ctx.beginPath(); ctx.arc(...fit(joint), 3, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = colors.getPropertyValue('--fg'); ctx.beginPath(); ctx.arc(...fit(joint), 3, 0, Math.PI * 2); ctx.fill();
     }
-    time.textContent = `第 ${seek.value} 帧 · ${seconds.toFixed(3)} 秒`;
+    time.textContent = t('Frame {frame} · {seconds} s', { frame: seek.value, seconds: seconds.toFixed(3) });
   }
 
   let bounds;
-  const prepare = h('button', { class: 'cta-primary', disabled: true, onclick: () => {
+  const prepare = actionButton(t('Preview video motion'), () => {
     try {
       check();
       const mapping = Object.fromEntries(roles.map((role, i) => [role, controls[i].value === '' ? null : Number(controls[i].value)]));
@@ -67,30 +67,24 @@ export function drawVideoWorkspace({ app, content, report, mutate, runtime, init
       const radius = Math.max(1, ...doc.bones.flatMap((bone, i) => [Math.hypot(pose.world[i].tx - pose.world[mapping.hip ?? 0].tx, pose.world[i].ty - pose.world[mapping.hip ?? 0].ty), bone.length]));
       bounds = { x: (box[0] + box[2]) / 2, y: (box[1] + box[3]) / 2, scale: Math.min(680 / (box[2] - box[0] + 3 * radius), 320 / (box[3] - box[1] + 3 * radius)) };
       seek.max = String(clip.rows.length - 1); seek.value = '0'; seek.disabled = false; bake.disabled = false; paint();
-      report('映射预览已就绪。');
-    } catch (error) { invalidate(); report(error.message, true); }
-  } }, '预览视频动作');
-  const bake = h('button', { class: 'cta-primary', disabled: true, onclick: () => {
-    if (!preview || app.doc !== doc || snapshot !== doc.toSnapshot()) return report('角色或映射已变化，请重新预览。', true);
+      report(t('Mapping preview ready.'));
+    } catch (error) { invalidate(); report(error.message, true); }}, { disabled: true });
+  const bake = actionButton(t('Bake video motion'), () => {
+    if (!preview || app.doc !== doc || snapshot !== doc.toSnapshot()) return report(t('The character or mapping changed. Preview again.'), true);
     const animation = preview;
     mutate(() => { doc.animations.push(animation); return animation; });
-    invalidate();
-  } }, '烘焙视频动作');
-  const cancel = h('button', { disabled: true, onclick: () => {
-    request++; session.cancel(); cancel.disabled = true; summary.textContent = '已取消识别。';
-  } }, '取消识别');
-  const export3d = h('button', { disabled: true, onclick: () => {
+    invalidate();}, { disabled: true, primary: true });
+  const cancel = actionButton(t('Cancel capture'), () => {
+    request++; session.cancel(); cancel.disabled = true; summary.textContent = t('Capture cancelled.');}, { disabled: true });
+  const export3d = actionButton(t('Download cleaned 3D poses'), () => {
     if (!cleaned) return;
     const url = URL.createObjectURL(new Blob([JSON.stringify(cleaned)], { type: 'application/json' }));
     const link = h('a', { href: url, download: 'video.cleaned3d.json' });
-    link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
-  } }, '下载清理后的 3D 姿态');
+    link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);}, { disabled: true });
   function loadClip() {
-    const { frames, times, meta } = observations;
-    clip = runtime.videomocap.bakeClip(frames, times, meta, options());
-    if (!clip.rows.some(row => row.valid)) throw new Error('文件中没有可用的人体姿态。');
-    if (meta.poseOnly) for (const row of clip.rows) { row.rx = 0; row.ry = 0; }
-    summary.textContent = `${meta.source} · ${clip.rows.length} 帧 · ${clip.duration.toFixed(2)} 秒${meta.poseOnly ? ' · 髋部相对姿态，仅投影旋转' : ''}`;
+    const { meta } = observations;
+    clip = observationClip(runtime, observations, options());
+    summary.textContent = t('{source} · {count} frame(s) · {seconds} s', { source: meta.source, count: clip.rows.length, seconds: clip.duration.toFixed(2) }) + (meta.poseOnly ? t(' · hip-relative rotations') : '');
     prepare.disabled = false;
     export3d.disabled = !cleaned;
   }
@@ -101,7 +95,7 @@ export function drawVideoWorkspace({ app, content, report, mutate, runtime, init
     try {
       if (!selected) return;
       if (/\.json$/i.test(selected.name)) {
-        if (selected.size > 32 * 1024 * 1024) throw new Error('观测 JSON 不得超过 32 MB。');
+        if (selected.size > 32 * 1024 * 1024) throw new Error(t('Pose JSON must be 32 MB or smaller.'));
         const data = JSON.parse(await selected.text());
         if (generation !== request || !file.isConnected) return;
         observations = readVideoObservations(data, selected.name);
@@ -112,11 +106,11 @@ export function drawVideoWorkspace({ app, content, report, mutate, runtime, init
         cleaned = session.export3D();
       }
       check();
-      if (!observations) throw new Error('没有采集到可用的动作。');
+      if (!observations) throw new Error(t('No usable motion was captured.'));
       loadClip();
-      report('动作已读取，请检查骨骼映射。');
+      report(t('Motion loaded. Check the bone mapping.'));
     } catch (error) {
-      if (generation === request && file.isConnected) { summary.textContent = '动作未载入。'; report(error.message, true); }
+      if (generation === request && file.isConnected) { summary.textContent = t('Motion could not be loaded.'); report(error.message, true); }
     } finally { if (generation === request) cancel.disabled = true; }
   };
   for (const control of controls.concat(scale, name)) control.addEventListener('input', invalidate);
@@ -125,19 +119,20 @@ export function drawVideoWorkspace({ app, content, report, mutate, runtime, init
     if (observations) try { loadClip(); } catch (error) { report(error.message, true); }
   };
   seek.oninput = paint; seek.disabled = true;
-  content.append(h('div', { class: 'cta-mocap-layout' },
-    h('section', { class: 'cta-card' }, h('h3', {}, '二维视频动捕'), file, cancel, summary, export3d,
-      label('镜像 X', mirror), label('交换左右', swap), label('根位移比例', scale), label('动画名称', name),
-      h('p', {}, '视频在本机识别，首次使用需下载姿态模型。也可导入清理后的 33 点髋部相对姿态并投影到二维。')),
-    h('section', { class: 'cta-card' }, h('h3', {}, '角色骨骼映射'), roles.map((role, i) => label(role, controls[i])))),
-  h('section', { class: 'cta-card cta-mocap-preview' }, h('h3', {}, '预览和时间轴'), prepare, bake, canvas,
-    h('div', { class: 'cta-mocap-timeline' }, seek, time)));
+  content.append(captureLayout(
+    card(t('2D video capture'), file, summary,
+      row(t('Mirror X'), mirror), row(t('Swap left and right'), swap), row(t('Root motion scale'), scale), row(t('Animation name'), name),
+      h('div', { class: 'buttons' }, cancel, export3d), h('p', {}, t('Video is processed locally. The pose model downloads on first use.'))),
+    card(t('Motion preview'), canvas, h('div', { class: 'cta-mocap-timeline' }, seek, time),
+      h('div', { class: 'buttons' }, prepare, bake)),
+    card(t('Bone mapping'), roles.map((role, i) => row(role, controls[i]))),
+  ));
   if (initialVideo) {
     observations = initialVideo.observations;
     cleaned = initialVideo.cleaned;
     const { mirrorX, swapLR, minCutoff, beta } = initialVideo.options;
     mirror.checked = mirrorX; swap.checked = swapLR; labFilter = { minCutoff, beta };
-    try { loadClip(); report('已接收实验室视频动作，请检查角色映射。'); }
+    try { loadClip(); report(t('Lab motion received. Check the bone mapping.')); }
     catch (error) { report(error.message, true); }
   }
   return () => { request++; session.dispose(); };

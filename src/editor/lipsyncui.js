@@ -15,10 +15,10 @@ import { h } from './widgets.js';
 import { button, dialog, hint } from './ui.js';
 import { statusMessage, t, tn } from './i18n.js';
 
-const select = (options, value, onchange) =>
+const select = (options, value, onchange, id) =>
   h(
     'select',
-    { onchange: (e) => onchange(e.target.value) },
+    { id, onchange: (e) => onchange(e.target.value) },
     options.map(([v, label]) => h('option', { value: v, selected: v === value }, label)),
   );
 
@@ -51,12 +51,18 @@ export function openLipSync(app) {
   const tracks = anim ? tracksOf(app.doc, anim.name) : [];
   if (!tracks.length) return app.setStatus(statusMessage('Lip-sync needs an audio track on this animation (Import audio first).'));
   const slots = app.doc.slots.map((s, i) => ({ s, i })).filter(({ s }) => s.attachments.length > 1);
-  if (!slots.length) return app.setStatus(statusMessage('Lip-sync needs a mouth slot with mouth shapes (a slot with several images).'));
+  const calibration = app.doc.extra.cta?.profiles ?? {};
+  const profiles = Object.keys(calibration).filter(name => {
+    const profile = calibration[name];
+    return Object.keys(profile?.visemes ?? {}).length || Object.keys(profile?.controls ?? {}).length;
+  });
+  if (!slots.length && !profiles.length) return app.setStatus(statusMessage('Lip-sync needs a mouth slot with mouth shapes (a slot with several images).'));
 
-  const best = slots.reduce((a, b) => (coverage(b.s) > coverage(a.s) ? b : a));
+  const best = slots.length ? slots.reduce((a, b) => (coverage(b.s) > coverage(a.s) ? b : a)) : null;
   const state = {
     track: 0,
-    source: 'auto',
+    source: !best && !Object.keys(calibration[profiles[0]]?.visemes ?? {}).length ? 'loudness' : 'auto',
+    control: '',
     text: '',
     language: 'en',
     heard: null, // { kind, text, words } from transcribing the track
@@ -64,14 +70,15 @@ export function openLipSync(app) {
     timing: null, // { kind, words } or { kind, cues } from a file
     fileName: '',
     error: '',
-    slot: best.i,
-    mouths: matchMouths(best.s.attachments.map((a) => a.name)),
+    slot: best?.i,
+    profile: best ? null : profiles[0],
+    mouths: best ? matchMouths(best.s.attachments.map((a) => a.name)) : {},
     lead: 2,
     minHold: Math.max(2, Math.round(FPS * 0.05)),
   };
   const { body, close, setFooter } = dialog({
     title: t('Lip-sync'),
-    subtitle: t('Keys mouth shapes (visemes) on a mouth slot from speech timing: each sound gets its mouth, a little before it is heard.'),
+    subtitle: profiles.length ? t('Generate mouth animation from speech timing.') : t('Keys mouth shapes (visemes) on a mouth slot from speech timing: each sound gets its mouth, a little before it is heard.'),
     className: 'modal-wide lipsync',
   });
   let note = null; // the line that shows transcription progress
@@ -140,8 +147,9 @@ export function openLipSync(app) {
       await listen();
       if (!state.heard?.words.length) return;
     }
-    const made = cues();
-    if (!made || !made.list.length) {
+    const loudness = state.source === 'loudness';
+    const made = loudness ? null : cues();
+    if (!loudness && !made?.list.length) {
       state.error = { text: t('Type the words spoken in the track first.'), file: t('Choose a timing file first.'), auto: t('No speech was heard in this track.') }[state.source];
       return draw();
     }
@@ -150,38 +158,72 @@ export function openLipSync(app) {
     const start = Math.max(0, track.offset);
     const end = Math.min(anim.duration, track.offset + length);
     app.commitHistory(false);
-    const keys = keyLipSync(anim, state.slot, made.list, state.mouths, { start, end, offset: made.offset });
+    if (!body.isConnected || app.currentAnimation() !== anim) return;
+    let keys;
+    try {
+      if (state.profile !== null) {
+        const { bakeFacialProfile, bakeProfileLipSync } = await import('../extensions/cta/profiles.js');
+        if (!body.isConnected || app.currentAnimation() !== anim) return;
+        if (loudness) {
+          if (!sounds.get(track.sound)?.buffer) throw new Error(t("'{name}' could not be decoded.", { name: track.sound }));
+          const levels = frameLevels(track, FPS, Math.floor(anim.duration * FPS) + 1);
+          const frames = Array.from(levels, (value, index) => ({ time: index / FPS, control: state.control, value })).filter(f => f.time >= start && f.time <= end);
+          if (!frames.length) throw new Error(t('No audio overlaps this animation.'));
+          bakeFacialProfile(app.doc, { profile: state.profile, frames, into: anim });
+          keys = frames.length;
+        } else {
+          keys = bakeProfileLipSync(app.doc, anim, state.profile, made.list, { start, end, offset: made.offset });
+        }
+      } else {
+        keys = keyLipSync(anim, state.slot, made.list, state.mouths, { start, end, offset: made.offset });
+      }
+    } catch (error) {
+      state.error = error.message;
+      return draw();
+    }
     app.mode = Mode.Animate;
     app.changed();
     count('editor-lipsync');
-    const slotName = app.doc.slots[state.slot].name;
-    app.setStatus(statusMessage("Lip-sync: {keys} mouth keys on '{slot}' from {source}. Undo reverts it.", { keys, slot: slotName, source: made.words ? statusMessage('{count} words', { count: made.words }) : state.fileName }));
+    const slotName = state.profile ?? app.doc.slots[state.slot].name;
+    app.setStatus(statusMessage("Lip-sync: {keys} mouth keys on '{slot}' from {source}. Undo reverts it.", { keys, slot: slotName, source: loudness ? track.sound : made.words ? statusMessage('{count} words', { count: made.words }) : state.fileName }));
     close();
   };
 
   const draw = () => {
     const slot = app.doc.slots[state.slot];
-    const images = [['', '(rest mouth)'], ...slot.attachments.map((a) => [a.name, a.name])];
+    const images = [['', '(rest mouth)'], ...(slot?.attachments ?? []).map((a) => [a.name, a.name])];
     const timingNote = state.timing
       ? state.timing.words
         ? `${state.fileName}: ${state.timing.words.length} timed words (${state.timing.kind})`
         : `${state.fileName}: ${state.timing.cues.length} mouth cues (${state.timing.kind})`
       : t('ElevenLabs timestamps or Whisper JSON (word timings), Rhubarb Lip Sync (.tsv or .json), Papagayo (.dat).');
+    const controls = state.profile === null ? [] : Object.keys(calibration[state.profile]?.controls ?? {});
+    if (!controls.includes(state.control)) state.control = controls[0] ?? '';
+    const timed = state.profile === null || Object.keys(calibration[state.profile]?.visemes ?? {}).length > 0;
+    if (!timed) state.source = 'loudness';
+    else if (state.source === 'loudness' && !controls.length) state.source = 'auto';
     const parts = [
+      profiles.length ? h('div', { class: 'lipsync-grid' }, h('label', { for: 'lip-target' }, t('Animation target')),
+        select([...(slots.length ? [['', t('Mouth slot')]] : []), ...profiles.map(name => [name, name])],
+          state.profile ?? '', value => { state.profile = value || null; state.error = ''; draw(); }, 'lip-target')) : null,
       h(
         'div',
         { class: 'lipsync-grid' },
         h('label', null, t('Audio')),
         select(tracks.map((t, i) => [String(i), `${t.sound}${t.offset ? ` (at ${t.offset.toFixed(2)} s)` : ''}`]), String(state.track), (v) => ((state.track = Number(v)), (state.heard = null), draw())),
-        h('label', null, t('Timing from')),
+        h('label', { for: 'lip-source' }, t('Timing from')),
         select(
           [
-            ['auto', t('Transcribe the audio automatically (Whisper)')],
-            ['text', t('The words spoken (timed by the audio)')],
-            ['file', t('A timing file')],
+            ...(timed ? [
+              ['auto', t('Transcribe the audio automatically (Whisper)')],
+              ['text', t('The words spoken (timed by the audio)')],
+              ['file', t('A timing file')],
+            ] : []),
+            ...(controls.length ? [['loudness', t('Audio loudness')]] : []),
           ],
           state.source,
           (v) => ((state.source = v), (state.error = ''), draw()),
+          'lip-source',
         ),
         state.source === 'auto' ? h('label', null, t('Language')) : null,
         state.source === 'auto' ? select(LANGUAGES.map(([id, name]) => [id, t(name)]), state.language, (v) => ((state.language = v), (state.heard = null), draw())) : null,
@@ -202,9 +244,11 @@ export function openLipSync(app) {
           )
         : state.source === 'text'
         ? h('textarea', { class: 'lipsync-text', rows: 3, placeholder: t('Type what is said in the track, e.g. "Hi! I\'m Nila, and I\'m made of layers."'), oninput: (e) => (state.text = e.target.value) }, state.text)
+        : state.source === 'loudness' ? h('div', { class: 'lipsync-grid' }, h('label', { for: 'lip-control' }, t('Face control')),
+          select(controls.map(name => [name, name]), state.control, value => { state.control = value; }, 'lip-control'))
         : h('div', { class: 'lipsync-file' }, button(t('Choose timing file…'), { onclick: pickFile }), h('span', { class: 'small weak' }, timingNote)),
       state.error ? hint(state.error, { tone: 'danger' }) : null,
-      h(
+      state.profile === null ? h(
         'div',
         { class: 'lipsync-grid' },
         h('label', null, t('Mouth slot')),
@@ -217,8 +261,8 @@ export function openLipSync(app) {
             draw();
           },
         ),
-      ),
-      h(
+      ) : null,
+      state.profile === null ? h(
         'div',
         { class: 'lipsync-map' },
         VISEMES.map((v) =>
@@ -230,15 +274,15 @@ export function openLipSync(app) {
             h('span', { class: 'small weak' }, VISEME_HINTS[v]),
           ),
         ),
-      ),
-      h(
+      ) : null,
+      state.source !== 'loudness' ? h(
         'div',
         { class: 'lipsync-grid' },
         h('label', { title: t('Mouths land this many frames before their sound, as animators time them') }, t('Lead (frames)')),
         h('input', { type: 'number', min: 0, max: 6, value: state.lead, class: 'frame-input', onchange: (e) => (state.lead = Math.max(0, Math.min(6, Math.round(+e.target.value || 0)))) }),
         h('label', { title: t('A mouth shape is held at least this many frames, so the mouth never flickers') }, t('Hold at least (frames)')),
         h('input', { type: 'number', min: 1, max: 8, value: state.minHold, class: 'frame-input', onchange: (e) => (state.minHold = Math.max(1, Math.min(8, Math.round(+e.target.value || 1)))) }),
-      ),
+      ) : null,
       hint(t('Replaces the mouth keys over the length of the audio track. Undo reverts it.'), { docs: 'lip-sync' }),
     ];
     body.replaceChildren(...parts.filter(Boolean));
